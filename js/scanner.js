@@ -1,4 +1,4 @@
-// ./js/scanner.js (2811_R448) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (2811_R443) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -814,29 +814,7 @@ export async function scanPhotoWithFallback(inputFile) {
 
   const extractText = (res) => {
     const t = (typeof res === 'object' ? (res.data || res.text) : res) || '';
-    if (!t) return '';
-    let cleaned = t.trim();
-    cleaned = cleaned.replace(/[\uFEFF\u200B\u200C\u200D\u0000-\u001F\u7F-\u009F]/g, '');
-    cleaned = cleaned.replace(/&amp;/gi, '&');
-    return cleaned.trim().replace(/^["']|["']$/g, '');
-  };
-
-  let lastFallbackText = '';
-  const evaluateText = (res, passName) => {
-    const text = extractText(res);
-    if (!text) return null;
-    if (!lastFallbackText) lastFallbackText = text;
-
-    const isValid = (typeof window !== 'undefined' && typeof window.isValidCaamUrl === 'function')
-      ? window.isValidCaamUrl(text)
-      : (typeof isValidCaamUrl === 'function' ? isValidCaamUrl(text) : (text.includes('caam.gov.my') || text.includes('DIGITALLICENCE') || text.includes('userprofileqr')));
-
-    if (isValid) {
-      console.log(`[Scanner] Photo scan succeeded on ${passName} (Valid eCLIPSE URL):`, text);
-      return text;
-    }
-    console.warn(`[Scanner] ${passName} decoded text, but URL parameters incomplete:`, text);
-    return null;
+    return t ? t.trim() : '';
   };
 
   const scanRunner = window.QrScanner._originalScanImage || window.QrScanner.scanImage;
@@ -847,8 +825,11 @@ export async function scanPhotoWithFallback(inputFile) {
       returnDetailedScanResult: true,
       alsoTryWithoutScanRegion: true
     });
-    const text1 = evaluateText(res1, 'Pass 1 (Standard)');
-    if (text1) return text1;
+    const text1 = extractText(res1);
+    if (text1) {
+      console.log('[Scanner] Photo scan succeeded on Pass 1 (Standard)');
+      return text1;
+    }
   } catch (err1) {}
 
   let img = null;
@@ -897,8 +878,11 @@ export async function scanPhotoWithFallback(inputFile) {
       returnDetailedScanResult: true,
       alsoTryWithoutScanRegion: true
     });
-    const text2 = evaluateText(res2, 'Pass 2 (Quiet Zone Padding)');
-    if (text2) return text2;
+    const text2 = extractText(res2);
+    if (text2) {
+      console.log('[Scanner] Photo scan succeeded on Pass 2 (Quiet Zone Padding)');
+      return text2;
+    }
   } catch (err2) {}
 
   // PASS 3: Individual RGB Channel Isolation Pass (Blue, Red, Green)
@@ -930,8 +914,11 @@ export async function scanPhotoWithFallback(inputFile) {
         returnDetailedScanResult: true,
         alsoTryWithoutScanRegion: true
       });
-      const chText = evaluateText(chRes, 'Pass 3 (' + ch.name + ')');
-      if (chText) return chText;
+      const chText = extractText(chRes);
+      if (chText) {
+        console.log('[Scanner] Photo scan succeeded on Pass 3 (' + ch.name + ')');
+        return chText;
+      }
     } catch (chErr) {}
   }
 
@@ -960,8 +947,11 @@ export async function scanPhotoWithFallback(inputFile) {
       returnDetailedScanResult: true,
       alsoTryWithoutScanRegion: true
     });
-    const text4 = evaluateText(res4, 'Pass 4 (Yellow Camera Overlay Suppression)');
-    if (text4) return text4;
+    const text4 = extractText(res4);
+    if (text4) {
+      console.log('[Scanner] Photo scan succeeded on Pass 4 (Yellow Camera Overlay Suppression)');
+      return text4;
+    }
   } catch (err4) {}
 
   // PASS 5: Adaptive Local Thresholding Pass (QR_Code_Sign_doubled.jpg & IMG_4234.HEIC)
@@ -1012,8 +1002,11 @@ export async function scanPhotoWithFallback(inputFile) {
       returnDetailedScanResult: true,
       alsoTryWithoutScanRegion: true
     });
-    const text5 = evaluateText(res5, 'Pass 5 (Adaptive Local Thresholding)');
-    if (text5) return text5;
+    const text5 = extractText(res5);
+    if (text5) {
+      console.log('[Scanner] Photo scan succeeded on Pass 5 (Adaptive Local Thresholding)');
+      return text5;
+    }
   } catch (err5) {}
 
   // PASS 6: Native High-DPI Sub-Region Auto-Crop Pass (IMG_4234.HEIC)
@@ -1036,8 +1029,11 @@ export async function scanPhotoWithFallback(inputFile) {
       returnDetailedScanResult: true,
       alsoTryWithoutScanRegion: true
     });
-    const text6 = evaluateText(res6, 'Pass 6 (Native High-DPI Sub-Region Auto-Crop)');
-    if (text6) return text6;
+    const text6 = extractText(res6);
+    if (text6) {
+      console.log('[Scanner] Photo scan succeeded on Pass 6 (Native High-DPI Sub-Region Auto-Crop)');
+      return text6;
+    }
   } catch (err6) {}
 
   // PASS 7: Multi-Angle Canvas Rotation Pass (90 deg, 180 deg, 270 deg)
@@ -1066,12 +1062,15 @@ export async function scanPhotoWithFallback(inputFile) {
         returnDetailedScanResult: true,
         alsoTryWithoutScanRegion: true
       });
-      const textRot = evaluateText(resRot, 'Pass 7 (Rotation ' + angle + ' deg)');
-      if (textRot) return textRot;
+      const textRot = extractText(resRot);
+      if (textRot) {
+        console.log('[Scanner] Photo scan succeeded on Pass 7 (Rotation ' + angle + ' deg)');
+        return textRot;
+      }
     } catch (errRot) {}
   }
 
-  return lastFallbackText || '';
+  return '';
 }
 
 if (typeof window !== 'undefined') {
