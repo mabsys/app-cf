@@ -1,4 +1,4 @@
-// ./js/scanner.js (2811_R445) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (2811_R464) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -987,10 +987,86 @@ export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
  * Executes QR decoding on an HTMLCanvasElement using Native BarcodeDetector (Primary)
  * and QrScanner Web Worker (Fallback).
  */
+
+/**
+ * Pattern-Based String Repair Engine for CAAM eCLIPSE QR Codes
+ * Reconstructs valid CAAM Digital Licence URLs from mangled BarcodeDetector candidates.
+ */
+export function repairMangledCaamUrl(rawText) {
+  if (!rawText || typeof rawText !== 'string') return '';
+  let cleaned = rawText.trim().replace(/&amp;/gi, '&');
+  cleaned = cleaned.replace(/[\uFEFF\u200B\u200C\u200D\u0000-\u001F\u7F-\u009F]/g, '');
+
+  if (!cleaned) return '';
+
+  if (!cleaned.startsWith("http://") && !cleaned.startsWith("https://")) {
+    const testUrl = "https://" + cleaned;
+    if (typeof isValidCaamUrl === 'function' && isValidCaamUrl(testUrl)) {
+      return testUrl;
+    }
+  } else if (typeof isValidCaamUrl === 'function' && isValidCaamUrl(cleaned)) {
+    return cleaned;
+  }
+
+  let pid = '';
+  const pidMatch = cleaned.match(/(?:pid[=\.\?]*|\/\.\?=|=|\?=)(\d{10,30})/i) ||
+                   cleaned.match(/(\d{18,30})/);
+  if (pidMatch) {
+    pid = pidMatch[1];
+  }
+
+  let key = '';
+  const keyMatch = cleaned.match(/(?:key[=\.&]*|&=)([a-f0-9]{16,32})/i);
+  if (keyMatch && keyMatch[1] !== pid) {
+    key = keyMatch[1];
+  } else {
+    const allBlocks = cleaned.match(/([a-f0-9]{16,32})/gi);
+    if (allBlocks && allBlocks.length >= 1) {
+      for (const block of allBlocks) {
+        if (block !== pid && block.length >= 16 && block.length <= 32) {
+          key = block;
+          break;
+        }
+      }
+    }
+  }
+
+  let codekey = '01';
+  const ckMatch = cleaned.match(/(?:codekey[=\.&]*|&=)(\d{2})(?:$|[&\s"'])/i);
+  if (ckMatch) {
+    codekey = ckMatch[1];
+  }
+
+  if (pid && key) {
+    const isUserProfile = cleaned.toLowerCase().includes('userprofileqr');
+    const endpoint = isUserProfile ? '/elicensing/userprofileqr.do' : '/digitallicence/info.do';
+    const reconstructed = 'https://eclipse.caam.gov.my' + endpoint + '?pid=' + pid + '&key=' + key + '&codekey=' + codekey;
+
+    if (typeof isValidCaamUrl === 'function') {
+      if (isValidCaamUrl(reconstructed)) {
+        return reconstructed;
+      }
+    } else {
+      return reconstructed;
+    }
+  }
+
+  return '';
+}
+
+function disposeCanvas(canvas) {
+  if (!canvas) return;
+  try {
+    canvas.width = 0;
+    canvas.height = 0;
+  } catch (e) {}
+}
+
+
 async function scanSourceWithDualEngine(sourceCanvas, passName) {
   if (!sourceCanvas) return '';
 
-  console.log(`[PhotoScan] Running ${passName}...`);
+  console.log('[PhotoScan] Running ' + passName + '...');
 
   // Method 1: Native BarcodeDetector API (Hardware accelerated on iOS 17+ Safari, Android Chrome, Edge)
   if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
@@ -999,13 +1075,14 @@ async function scanSourceWithDualEngine(sourceCanvas, passName) {
       const barcodes = await detector.detect(sourceCanvas);
       if (barcodes && barcodes.length > 0) {
         const raw = barcodes[0].rawValue || barcodes[0].data || '';
-        if (raw && raw.trim()) {
-          console.log(`[PhotoScan] SUCCESS via Native BarcodeDetector on ${passName}:`, raw.trim());
-          return raw.trim();
+        const repaired = repairMangledCaamUrl(raw);
+        if (repaired) {
+          console.log('[PhotoScan] SUCCESS via Native BarcodeDetector on ' + passName + ':', repaired);
+          return repaired;
         }
       }
     } catch (nativeErr) {
-      console.warn(`[PhotoScan] Native BarcodeDetector attempt on ${passName}:`, nativeErr.message || nativeErr);
+      console.warn('[PhotoScan] Native BarcodeDetector attempt on ' + passName + ':', nativeErr.message || nativeErr);
     }
   }
 
@@ -1015,25 +1092,24 @@ async function scanSourceWithDualEngine(sourceCanvas, passName) {
       const scanRunner = window.QrScanner._originalScanImage || window.QrScanner.scanImage;
       const res = await scanRunner.call(window.QrScanner, sourceCanvas, {
         returnDetailedScanResult: true,
-        alsoTryWithoutScanRegion: true
+        alsoTryWithoutScanRegion: true,
+        disallowCanvasResizing: true
       });
       const text = (typeof res === 'object' ? (res.data || res.text) : res) || '';
-      if (text && text.trim()) {
-        console.log(`[PhotoScan] SUCCESS via QrScanner Worker on ${passName}:`, text.trim());
-        return text.trim();
+      const repairedWorker = repairMangledCaamUrl(text);
+      if (repairedWorker) {
+        console.log('[PhotoScan] SUCCESS via QrScanner Worker on ' + passName + ':', repairedWorker);
+        return repairedWorker;
       }
     } catch (workerErr) {
       const msg = (typeof workerErr === 'object' ? workerErr.message : workerErr) || 'No QR code found';
-      console.log(`[PhotoScan] QrScanner Worker attempt on ${passName}:`, msg);
+      console.log('[PhotoScan] QrScanner Worker attempt on ' + passName + ':', msg);
     }
   }
 
   return '';
 }
 
-/**
- * 7-Pass Robust Fallback Photo Scanner Engine
- */
 export async function scanPhotoWithFallback(inputFile) {
   if (!inputFile) {
     console.warn('[PhotoScan] Aborted: No input file provided.');
@@ -1292,6 +1368,7 @@ if (typeof window !== 'undefined') {
   window.toggleTorch = toggleTorch;
   window.updateCameraControlUI = updateCameraControlUI;
   window.scanPhotoWithFallback = scanPhotoWithFallback;
+  window.repairMangledCaamUrl = repairMangledCaamUrl;
   window.ensureDecodableImageFile = ensureDecodableImageFile;
   window.loadPhotoToCanvas = loadPhotoToCanvas;
   window.handleClipboardPaste = handleClipboardPaste;
