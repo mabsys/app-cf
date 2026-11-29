@@ -1,4 +1,4 @@
-// ./js/scanner.js (2811_R454) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (2811_R455) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -662,6 +662,56 @@ function releaseWakeLock() {
 // HEIC / HEIF IN-MEMORY AUTO-CONVERSION HELPER
 // ============================================================================
 
+function disposeCanvas(canvas) {
+  if (!canvas) return;
+  try {
+    canvas.width = 0;
+    canvas.height = 0;
+  } catch (e) {}
+}
+
+function sanitizeScannedText(rawText) {
+  if (!rawText || typeof rawText !== 'string') return '';
+  let cleaned = rawText.trim();
+  cleaned = cleaned.replace(/[\uFEFF\u200B\u200C\u200D\u0000-\u001F\u7F-\u009F]/g, '');
+  cleaned = cleaned.replace(/&amp;/gi, '&');
+  return cleaned.trim().replace(/^["']|["']$/g, '');
+}
+
+export function isValidCaamUrl(urlStr) {
+  if (!urlStr || typeof urlStr !== 'string') return false;
+  let trimmed = sanitizeScannedText(urlStr);
+  if (!trimmed) return false;
+
+  if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+    trimmed = "https://" + trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+
+    const isValidProtocol = parsed.protocol === "http:" || parsed.protocol === "https:";
+    const isCaamDomain = host.includes("caam.gov.my") || host.includes("eclipse.caam") || host === "eclipse.caam.gov.my";
+    const isValidEndpoint = path.endsWith("/elicensing/userprofileqr.do") || path.endsWith("/digitallicence/info.do") || path.includes("userprofileqr.do") || path.includes("info.do");
+
+    if (!isValidProtocol || !isCaamDomain || !isValidEndpoint) return false;
+
+    const personId = parsed.searchParams.get("pid") || parsed.searchParams.get("personid") || parsed.searchParams.get("personId");
+    const key = parsed.searchParams.get("key");
+    const codekey = parsed.searchParams.get("codekey");
+
+    const isPersonIdValid = Boolean(personId && /^\d{10,}$/.test(personId.trim()));
+    const isKeyValid = Boolean(key && /^[a-fA-F0-9]{32}$/.test(key.trim()));
+    const isCodekeyValid = Boolean(codekey && /^\d{2}$/.test(codekey.trim()));
+
+    return isPersonIdValid && isKeyValid && isCodekeyValid;
+  } catch (e) {
+    return false;
+  }
+}
+
 export async function ensureDecodableImageFile(file) {
   if (!file) return file;
   const fileName = (file.name || '').toLowerCase();
@@ -738,170 +788,7 @@ export async function ensureDecodableImageFile(file) {
   return file;
 }
 
-export async function ensureMobileSafeImageFile(inputFile, maxDimension = 1280) {
-  if (!inputFile) return inputFile;
-
-  console.log(`[PhotoScan] Input file received: ${inputFile.name || 'unnamed'} (${inputFile.size || 0} bytes, type: ${inputFile.type || 'unknown'})`);
-
-  let file = inputFile;
-  try {
-    file = await ensureDecodableImageFile(inputFile);
-  } catch (heicErr) {
-    console.warn('[PhotoScan] ensureDecodableImageFile warning:', heicErr);
-  }
-  if (!file) return inputFile;
-
-  return new Promise((resolve) => {
-    let resolved = false;
-
-    const timeoutTimer = setTimeout(() => {
-      if (!resolved) {
-        resolved = true;
-        console.warn('[PhotoScan] ensureMobileSafeImageFile timed out after 3.5s, proceeding with file as-is.');
-        resolve(file);
-      }
-    }, 3500);
-
-    const safeResolve = (resultFile) => {
-      if (!resolved) {
-        resolved = true;
-        clearTimeout(timeoutTimer);
-        resolve(resultFile);
-      }
-    };
-
-    let url = null;
-    try {
-      url = URL.createObjectURL(file);
-    } catch (urlErr) {
-      console.warn('[PhotoScan] URL.createObjectURL failed:', urlErr);
-      safeResolve(file);
-      return;
-    }
-
-    const img = new Image();
-
-    const cleanup = () => {
-      if (url) {
-        try { URL.revokeObjectURL(url); } catch (e) {}
-      }
-      img.onload = null;
-      img.onerror = null;
-    };
-
-    img.onload = () => {
-      const origW = img.naturalWidth || img.width || 0;
-      const origH = img.naturalHeight || img.height || 0;
-      const maxDim = Math.max(origW, origH);
-
-      console.log(`[PhotoScan] Image loaded in memory: ${origW}x${origH} (maxDim=${maxDim})`);
-
-      if (maxDim <= 0 || maxDim <= maxDimension) {
-        cleanup();
-        safeResolve(file);
-        return;
-      }
-
-      const scale = maxDimension / maxDim;
-      const targetW = Math.round(origW * scale);
-      const targetH = Math.round(origH * scale);
-
-      try {
-        const canvas = document.createElement('canvas');
-        canvas.width = targetW;
-        canvas.height = targetH;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, targetW, targetH);
-        ctx.drawImage(img, 0, 0, targetW, targetH);
-
-        canvas.toBlob((blob) => {
-          cleanup();
-          if (blob) {
-            const fileName = (file.name || 'photo').replace(/\.[^/.]+$/, '') + '_safedownscale.jpg';
-            const downscaledFile = new File([blob], fileName, { type: 'image/jpeg' });
-            console.log(`[PhotoScan] Successfully downscaled image to ${targetW}x${targetH} (${blob.size} bytes)`);
-            safeResolve(downscaledFile);
-          } else {
-            safeResolve(file);
-          }
-        }, 'image/jpeg', 0.92);
-      } catch (err) {
-        console.warn('[PhotoScan] Mobile downscaling canvas failed, using file:', err);
-        cleanup();
-        safeResolve(file);
-      }
-    };
-
-    img.onerror = (err) => {
-      console.warn('[PhotoScan] Image load failed during downscaling, using file:', err);
-      cleanup();
-      safeResolve(file);
-    };
-
-    img.src = url;
-  });
-}
-
-// ============================================================================
-// DUAL-ENGINE CANVAS DECODER & 7-PASS PHOTO SCAN PIPELINE
-// ============================================================================
-
-/**
- * Safely loads any photo/image file into memory as a 2D HTML5 Canvas.
- * Handles HEIC conversion, mobile safe downscaling (max 1280px), and +15% quiet zone padding.
- */
-export function sanitizeScannedText(rawText) {
-  if (!rawText || typeof rawText !== 'string') return '';
-  let cleaned = rawText.trim();
-  cleaned = cleaned.replace(/[\uFEFF\u200B\u200C\u200D\u0000-\u001F\u7F-\u009F]/g, '');
-  cleaned = cleaned.replace(/&amp;/gi, '&');
-  return cleaned.trim().replace(/^["']|["']$/g, '');
-}
-
-export function isValidCaamUrl(urlStr) {
-  if (!urlStr || typeof urlStr !== 'string') return false;
-  let trimmed = sanitizeScannedText(urlStr);
-  if (!trimmed) return false;
-
-  if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-    trimmed = "https://" + trimmed;
-  }
-
-  try {
-    const parsed = new URL(trimmed);
-    const host = parsed.hostname.toLowerCase();
-    const path = parsed.pathname.toLowerCase();
-
-    const isValidProtocol = parsed.protocol === "http:" || parsed.protocol === "https:";
-    const isCaamDomain = host.includes("caam.gov.my") || host.includes("eclipse.caam") || host === "eclipse.caam.gov.my";
-    const isValidEndpoint = path.endsWith("/elicensing/userprofileqr.do") || path.endsWith("/digitallicence/info.do") || path.includes("info.do") || path.includes("userprofileqr.do");
-
-    if (!isValidProtocol || !isCaamDomain || !isValidEndpoint) return false;
-
-    const personId = parsed.searchParams.get("pid") || parsed.searchParams.get("personid") || parsed.searchParams.get("personId");
-    const key = parsed.searchParams.get("key");
-    const codekey = parsed.searchParams.get("codekey");
-
-    const isPersonIdValid = Boolean(personId && /^\d{10,}$/.test(personId.trim()));
-    const isKeyValid = Boolean(key && /^[a-fA-F0-9]{32}$/.test(key.trim()));
-    const isCodekeyValid = Boolean(codekey && /^\d{2}$/.test(codekey.trim()));
-
-    return isPersonIdValid && isKeyValid && isCodekeyValid;
-  } catch (e) {
-    return false;
-  }
-}
-
-function disposeCanvas(canvas) {
-  if (!canvas) return;
-  try {
-    canvas.width = 0;
-    canvas.height = 0;
-  } catch (e) {}
-}
-
-async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
+export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
   if (!inputFile) return null;
 
   console.log(`[PhotoScan] Input file received: ${inputFile.name || 'unnamed'} (${inputFile.size || 0} bytes, type: ${inputFile.type || 'unknown'})`);
@@ -1047,8 +934,12 @@ async function scanSourceWithDualEngine(sourceCanvas, passName) {
       const raw = (typeof res === 'object' ? (res.data || res.text) : res) || '';
       const text = sanitizeScannedText(raw);
       if (text) {
-        console.log(`[PhotoScan] SUCCESS via QrScanner Worker on ${passName}:`, text);
-        return text;
+        if (isValidCaamUrl(text)) {
+          console.log(`[PhotoScan] SUCCESS via QrScanner Worker on ${passName}:`, text);
+          return text;
+        } else {
+          console.warn(`[PhotoScan] QrScanner Worker on ${passName} decoded mangled/invalid URL candidate: "${text}". Rejecting candidate and continuing fallback passes...`);
+        }
       }
     } catch (workerErr) {
       const msg = (typeof workerErr === 'object' ? workerErr.message : workerErr) || 'No QR code found';
@@ -1081,13 +972,16 @@ async function scanSourceWithDualEngine(sourceCanvas, passName) {
   return '';
 }
 
+/**
+ * 8-Pass High-Precision Fallback Photo Scanner Engine (R455)
+ */
 export async function scanPhotoWithFallback(inputFile) {
   if (!inputFile) {
     console.warn('[PhotoScan] Aborted: No input file provided.');
     return '';
   }
 
-  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R454) ---');
+  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R455) ---');
 
   let baseInfo = null;
   try {
@@ -1105,8 +999,12 @@ export async function scanPhotoWithFallback(inputFile) {
   const { canvas: baseCanvas, img, origW, origH, targetW, targetH, paddedW, paddedH, pad } = baseInfo;
 
   // PASS 1: Base Padded Canvas Scan
-  const text1 = await scanSourceWithDualEngine(baseCanvas, 'Pass 1 (Base Padded Canvas)');
-  if (text1) { disposeCanvas(baseCanvas); return text1; }
+  try {
+    const text1 = await scanSourceWithDualEngine(baseCanvas, 'Pass 1 (Base Padded Canvas)');
+    if (text1) { disposeCanvas(baseCanvas); return text1; }
+  } catch (err1) {
+    console.warn('[PhotoScan] Pass 1 error:', err1);
+  }
 
   // PASS 2: Quiet Zone White Margin Border Pass (+25% Extra Padding)
   try {
@@ -1257,7 +1155,7 @@ export async function scanPhotoWithFallback(inputFile) {
     console.warn('[PhotoScan] Pass 5 error:', err5);
   }
 
-  // PASS 6: Native High-DPI Sub-Region Auto-Crop Pass (IMG_4234.HEIC)
+  // PASS 6: Native High-DPI Sub-Region Auto-Crop Pass (1:1 Resolution Crop from FULL-RES img)
   try {
     const cropCanvas = document.createElement('canvas');
     const cropW = Math.round(origW * 0.45);
@@ -1278,6 +1176,39 @@ export async function scanPhotoWithFallback(inputFile) {
     if (text6) { disposeCanvas(baseCanvas); return text6; }
   } catch (err6) {
     console.warn('[PhotoScan] Pass 6 error:', err6);
+  }
+
+  // PASS 6B: Native High-DPI Sub-Region Auto-Crop with Blue Channel Isolation (1:1 Scale)
+  try {
+    const cropCanvasB = document.createElement('canvas');
+    const cropW = Math.round(origW * 0.45);
+    const cropH = Math.round(origH * 0.45);
+    const cropX = Math.round((origW - cropW) / 2);
+    const cropY = Math.round((origH - cropH) / 2);
+
+    cropCanvasB.width = cropW + pad * 2;
+    cropCanvasB.height = cropH + pad * 2;
+    const cropCtxB = cropCanvasB.getContext('2d', { willReadFrequently: true });
+
+    cropCtxB.fillStyle = '#FFFFFF';
+    cropCtxB.fillRect(0, 0, cropCanvasB.width, cropCanvasB.height);
+    cropCtxB.drawImage(img, cropX, cropY, cropW, cropH, pad, pad, cropW, cropH);
+
+    const imgDataB = cropCtxB.getImageData(0, 0, cropCanvasB.width, cropCanvasB.height);
+    const dataB = imgDataB.data;
+    for (let i = 0; i < dataB.length; i += 4) {
+      const val = dataB[i + 2]; // Blue Channel
+      dataB[i]     = val;
+      dataB[i + 1] = val;
+      dataB[i + 2] = val;
+    }
+    cropCtxB.putImageData(imgDataB, 0, 0);
+
+    const text6B = await scanSourceWithDualEngine(cropCanvasB, 'Pass 6B (High-DPI Center Crop + Blue Channel)');
+    disposeCanvas(cropCanvasB);
+    if (text6B) { disposeCanvas(baseCanvas); return text6B; }
+  } catch (err6B) {
+    console.warn('[PhotoScan] Pass 6B error:', err6B);
   }
 
   // PASS 7: Multi-Angle Canvas Rotation Pass (90 deg, 180 deg, 270 deg)
@@ -1311,10 +1242,9 @@ export async function scanPhotoWithFallback(inputFile) {
   }
 
   disposeCanvas(baseCanvas);
-  console.warn('[PhotoScan] Multi-pass fallback scan completed. No QR code detected across all 7 passes.');
+  console.warn('[PhotoScan] Multi-pass fallback scan completed. No QR code detected across all 8 passes.');
   return '';
 }
-
 
 // Monkey-patch window.QrScanner.scanImage to enable fallback passes automatically
 if (typeof window !== 'undefined' && window.QrScanner && !window.QrScanner._originalScanImage) {
@@ -1349,6 +1279,7 @@ if (typeof window !== 'undefined') {
   window.ensureDecodableImageFile = ensureDecodableImageFile;
   window.loadPhotoToCanvas = loadPhotoToCanvas;
   window.handleClipboardPaste = handleClipboardPaste;
+  window.isValidCaamUrl = isValidCaamUrl;
   
   // Global safety fallbacks for view switching & dashboard overview
   if (typeof window.showDashboardOverview !== 'function') {
