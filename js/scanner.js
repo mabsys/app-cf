@@ -1,4 +1,4 @@
-// ./js/scanner.js (2811_R461) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (2811_R462) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -987,33 +987,20 @@ export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
  * Executes QR decoding on an HTMLCanvasElement using Native BarcodeDetector (Primary)
  * and QrScanner Web Worker (Fallback).
  */
-function cleanScannedUrl(rawText) {
-  if (!rawText || typeof rawText !== 'string') return '';
-  let cleaned = rawText.trim();
-  cleaned = cleaned.replace(/&amp;/gi, '&');
-  cleaned = cleaned.replace(/[\uFEFF\u200B\u200C\u200D\u0000-\u001F\u7F-\u009F]/g, '');
-  return cleaned.trim().replace(/^["'\s]+|["'\s]+$/g, '');
-}
-
-function disposeCanvas(canvas) {
-  if (!canvas) return;
-  try {
-    canvas.width = 0;
-    canvas.height = 0;
-  } catch (e) {}
-}
-
-function isCandidateValidCaamUrl(urlStr) {
+export function isCandidateValidCaamUrl(urlStr) {
   if (!urlStr || typeof urlStr !== 'string') return false;
   let trimmed = urlStr.trim();
   if (!trimmed) return false;
+
   if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
     trimmed = "https://" + trimmed;
   }
+
   try {
     const parsed = new URL(trimmed);
     const host = parsed.hostname.toLowerCase();
     const path = parsed.pathname.toLowerCase();
+
     const isValidProtocol = parsed.protocol === "http:" || parsed.protocol === "https:";
     const isCaamDomain = host.includes("caam.gov.my") || host.includes("eclipse.caam") || host === "eclipse.caam.gov.my";
     const isValidEndpoint = path.endsWith("/elicensing/userprofileqr.do") || path.endsWith("/digitallicence/info.do");
@@ -1034,6 +1021,106 @@ function isCandidateValidCaamUrl(urlStr) {
   }
 }
 
+export function isValidCaamUrl(urlStr) {
+  return isCandidateValidCaamUrl(urlStr);
+}
+
+function cleanScannedUrl(rawText) {
+  if (!rawText || typeof rawText !== 'string') return '';
+  let cleaned = rawText.trim();
+  cleaned = cleaned.replace(/&amp;/gi, '&');
+  cleaned = cleaned.replace(/[\uFEFF\u200B\u200C\u200D\u0000-\u001F\u7F-\u009F]/g, '');
+  return cleaned.trim().replace(/^["'\s]+|["'\s]+$/g, '');
+}
+
+function disposeCanvas(canvas) {
+  if (!canvas) return;
+  try {
+    canvas.width = 0;
+    canvas.height = 0;
+  } catch (e) {}
+}
+
+export async function loadImageElement(inputFile) {
+  if (!inputFile) return null;
+  let file = inputFile;
+  try {
+    if (typeof ensureDecodableImageFile === 'function') {
+      file = await ensureDecodableImageFile(inputFile);
+    }
+  } catch (e) {}
+
+  return new Promise((resolve, reject) => {
+    let resolved = false;
+    const timeoutId = setTimeout(() => {
+      if (!resolved) {
+        resolved = true;
+        reject(new Error('Image load timed out after 5.0s'));
+      }
+    }, 5000);
+
+    const tempImg = new Image();
+    let objectUrl = null;
+
+    const cleanup = () => {
+      clearTimeout(timeoutId);
+      if (objectUrl) {
+        try { URL.revokeObjectURL(objectUrl); } catch (e) {}
+      }
+      tempImg.onload = null;
+      tempImg.onerror = null;
+    };
+
+    tempImg.onload = () => {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timeoutId);
+        resolve(tempImg);
+      }
+    };
+
+    tempImg.onerror = (err) => {
+      cleanup();
+      if (!resolved && typeof FileReader !== 'undefined') {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const fallbackImg = new Image();
+          fallbackImg.onload = () => {
+            if (!resolved) {
+              resolved = true;
+              resolve(fallbackImg);
+            }
+          };
+          fallbackImg.onerror = (readErr) => {
+            if (!resolved) {
+              resolved = true;
+              reject(readErr);
+            }
+          };
+          fallbackImg.src = e.target.result;
+        };
+        reader.onerror = (frErr) => {
+          if (!resolved) {
+            resolved = true;
+            reject(frErr);
+          }
+        };
+        reader.readAsDataURL(file);
+      } else if (!resolved) {
+        resolved = true;
+        reject(err);
+      }
+    };
+
+    try {
+      objectUrl = URL.createObjectURL(file);
+      tempImg.src = objectUrl;
+    } catch (urlErr) {
+      tempImg.onerror(urlErr);
+    }
+  });
+}
+
 async function scanSourceWithDualEngine(sourceCanvas, passName) {
   if (!sourceCanvas) return '';
 
@@ -1047,11 +1134,9 @@ async function scanSourceWithDualEngine(sourceCanvas, passName) {
       if (barcodes && barcodes.length > 0) {
         const rawText = barcodes[0].rawValue || barcodes[0].data || '';
         const cleaned = cleanScannedUrl(rawText);
-        if (cleaned) {
-          if (isCandidateValidCaamUrl(cleaned)) {
-            console.log('[PhotoScan] SUCCESS via Native BarcodeDetector on ' + passName + ':', cleaned);
-            return cleaned;
-          }
+        if (cleaned && isCandidateValidCaamUrl(cleaned)) {
+          console.log('[PhotoScan] SUCCESS via Native BarcodeDetector on ' + passName + ':', cleaned);
+          return cleaned;
         }
       }
     } catch (nativeErr) {
@@ -1069,7 +1154,7 @@ async function scanSourceWithDualEngine(sourceCanvas, passName) {
       });
       const rawText = (typeof res === 'object' ? (res.data || res.text) : res) || '';
       const cleaned = cleanScannedUrl(rawText);
-      if (cleaned) {
+      if (cleaned && isCandidateValidCaamUrl(cleaned)) {
         console.log('[PhotoScan] SUCCESS via QrScanner Worker on ' + passName + ':', cleaned);
         return cleaned;
       }
@@ -1083,7 +1168,7 @@ async function scanSourceWithDualEngine(sourceCanvas, passName) {
 }
 
 /**
- * Robust Fallback Photo Scanner Engine (R461)
+ * Multi-Pass Robust Fallback Photo Scanner Engine (R462)
  */
 export async function scanPhotoWithFallback(inputFile) {
   if (!inputFile) {
@@ -1091,106 +1176,135 @@ export async function scanPhotoWithFallback(inputFile) {
     return '';
   }
 
-  console.log('[PhotoScan] --- STARTING PHOTO SCAN (R461) ---');
+  console.log('[PhotoScan] --- STARTING PHOTO SCAN (R462) ---');
 
-  // STEP 1: Direct Primary Scan on Raw File via QrScanner Web Worker
-  if (typeof window !== 'undefined' && window.QrScanner) {
+  // STEP 1: Load Full Native Resolution Image Element into Memory
+  let img = null;
+  try {
+    img = await loadImageElement(inputFile);
+  } catch (err) {
+    console.warn('[PhotoScan] Unable to load image file into memory:', err);
+    return '';
+  }
+
+  if (!img) return '';
+
+  const origW = img.naturalWidth || img.width || 640;
+  const origH = img.naturalHeight || img.height || 640;
+
+  // STEP 2: Fast Pre-Check via Native BarcodeDetector on FULL-RES Native Image Element (0 Canvas Overhead)
+  if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
     try {
-      const scanRunner = window.QrScanner._originalScanImage || window.QrScanner.scanImage;
-      const res = await scanRunner.call(window.QrScanner, inputFile, {
-        returnDetailedScanResult: true,
-        alsoTryWithoutScanRegion: true
-      });
-      const rawText = (typeof res === 'object' ? (res.data || res.text) : res) || '';
-      const cleaned = cleanScannedUrl(rawText);
-      if (cleaned) {
-        console.log('[PhotoScan] SUCCESS via Direct QrScanner Worker (Primary Raw File Scan):', cleaned);
-        return cleaned;
+      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      const directBarcodes = await detector.detect(img);
+      if (directBarcodes && directBarcodes.length > 0) {
+        const rawDirect = cleanScannedUrl(directBarcodes[0].rawValue || directBarcodes[0].data || '');
+        if (rawDirect && isCandidateValidCaamUrl(rawDirect)) {
+          console.log('[PhotoScan] SUCCESS via Direct Native BarcodeDetector (Full-Res Pre-Check):', rawDirect);
+          return rawDirect;
+        }
       }
-    } catch (primaryErr) {
-      const pMsg = (typeof primaryErr === 'object' ? primaryErr.message : primaryErr) || 'No QR code found in raw file';
-      console.log('[PhotoScan] Direct QrScanner Worker primary scan:', pMsg);
+    } catch (directErr) {
+      console.warn('[PhotoScan] Direct Native BarcodeDetector pre-check skipped:', directErr.message || directErr);
     }
   }
 
-  // STEP 2: Multi-Pass Canvas Fallback Engine
+  // STEP 3: High-DPI 1:1 Scale Sub-Region Center Crop (Full Resolution for High-Megapixel Photos)
+  try {
+    const cropCanvas = document.createElement('canvas');
+    const cropW = Math.round(origW * 0.55);
+    const cropH = Math.round(origH * 0.55);
+    const cropX = Math.round((origW - cropW) / 2);
+    const cropY = Math.round((origH - cropH) / 2);
+
+    cropCanvas.width = cropW;
+    cropCanvas.height = cropH;
+    const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
+    cropCtx.fillStyle = '#FFFFFF';
+    cropCtx.fillRect(0, 0, cropW, cropH);
+    cropCtx.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+    const cropText = await scanSourceWithDualEngine(cropCanvas, 'High-DPI 1:1 Center Crop');
+    disposeCanvas(cropCanvas);
+    if (cropText && isCandidateValidCaamUrl(cropText)) return cropText;
+  } catch (cropErr) {
+    console.warn('[PhotoScan] High-DPI Crop Error:', cropErr);
+  }
+
+  // STEP 4: High-DPI 1:1 Scale Sub-Region Center Crop + Blue Channel Isolation (For Blue Cards like IMG_0364_3)
+  try {
+    const cropCanvasB = document.createElement('canvas');
+    const cropW = Math.round(origW * 0.55);
+    const cropH = Math.round(origH * 0.55);
+    const cropX = Math.round((origW - cropW) / 2);
+    const cropY = Math.round((origH - cropH) / 2);
+
+    cropCanvasB.width = cropW;
+    cropCanvasB.height = cropH;
+    const cropCtxB = cropCanvasB.getContext('2d', { willReadFrequently: true });
+    cropCtxB.fillStyle = '#FFFFFF';
+    cropCtxB.fillRect(0, 0, cropW, cropH);
+    cropCtxB.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+    const imgDataB = cropCtxB.getImageData(0, 0, cropW, cropH);
+    const dataB = imgDataB.data;
+    for (let i = 0; i < dataB.length; i += 4) {
+      const bVal = dataB[i + 2];
+      dataB[i]     = bVal;
+      dataB[i + 1] = bVal;
+      dataB[i + 2] = bVal;
+    }
+    cropCtxB.putImageData(imgDataB, 0, 0);
+
+    const cropBText = await scanSourceWithDualEngine(cropCanvasB, 'High-DPI 1:1 Blue Channel Crop');
+    disposeCanvas(cropCanvasB);
+    if (cropBText && isCandidateValidCaamUrl(cropBText)) return cropBText;
+  } catch (cropBErr) {
+    console.warn('[PhotoScan] High-DPI Blue Channel Crop Error:', cropBErr);
+  }
+
+  // STEP 5: Multi-Pass Downscaled Canvas Fallback Engine (1280px)
   let baseInfo = null;
   try {
     baseInfo = await loadPhotoToCanvas(inputFile, 1280);
   } catch (loadErr) {
-    console.warn('[PhotoScan] Failed to load input photo to canvas:', loadErr);
+    console.warn('[PhotoScan] loadPhotoToCanvas error:', loadErr);
     return '';
   }
 
-  if (!baseInfo || !baseInfo.canvas) {
-    console.warn('[PhotoScan] Aborted: Base canvas initialization failed.');
-    return '';
-  }
+  if (!baseInfo || !baseInfo.canvas) return '';
 
-  const { canvas: baseCanvas, img, origW, origH, targetW, targetH, paddedW, paddedH, pad } = baseInfo;
+  const { canvas: baseCanvas, targetW, targetH, paddedW, paddedH, pad } = baseInfo;
 
   // PASS 1: Base Padded Canvas Scan
   try {
     const text1 = await scanSourceWithDualEngine(baseCanvas, 'Pass 1 (Base Padded Canvas)');
-    if (text1) { disposeCanvas(baseCanvas); return text1; }
+    if (text1 && isCandidateValidCaamUrl(text1)) { disposeCanvas(baseCanvas); return text1; }
   } catch (err1) {
     console.warn('[PhotoScan] Pass 1 error:', err1);
   }
 
-  // PASS 2: 1:1 Scale High-DPI Center Crop + Blue Channel Isolation (For Blue Pilot Cards)
-  try {
-    const cropCanvas = document.createElement('canvas');
-    const cropW = Math.min(origW, Math.round(origW * 0.55));
-    const cropH = Math.min(origH, Math.round(origH * 0.55));
-    const cropX = Math.round((origW - cropW) / 2);
-    const cropY = Math.round((origH - cropH) / 2);
-
-    cropCanvas.width = cropW + pad * 2;
-    cropCanvas.height = cropH + pad * 2;
-    const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
-
-    cropCtx.fillStyle = '#FFFFFF';
-    cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
-    cropCtx.drawImage(img, cropX, cropY, cropW, cropH, pad, pad, cropW, cropH);
-
-    const imgData2 = cropCtx.getImageData(0, 0, cropCanvas.width, cropCanvas.height);
-    const data2 = imgData2.data;
-    for (let i = 0; i < data2.length; i += 4) {
-      const val = data2[i + 2]; // Blue channel (colIdx: 2)
-      data2[i]     = val;
-      data2[i + 1] = val;
-      data2[i + 2] = val;
-    }
-    cropCtx.putImageData(imgData2, 0, 0);
-
-    const text2 = await scanSourceWithDualEngine(cropCanvas, 'Pass 2 (1:1 Center Crop + Blue Channel)');
-    disposeCanvas(cropCanvas);
-    if (text2) { disposeCanvas(baseCanvas); return text2; }
-  } catch (err2) {
-    console.warn('[PhotoScan] Pass 2 error:', err2);
-  }
-
-  // PASS 3: Quiet Zone White Margin Border Pass (+25% Extra Padding)
+  // PASS 2: Quiet Zone White Margin Border Pass (+25% Extra Padding)
   try {
     const extraPad = Math.round(Math.max(targetW, targetH) * 0.25);
-    const p3W = targetW + extraPad * 2;
-    const p3H = targetH + extraPad * 2;
-    const canvas3 = document.createElement('canvas');
-    canvas3.width = p3W;
-    canvas3.height = p3H;
-    const ctx3 = canvas3.getContext('2d', { willReadFrequently: true });
-    ctx3.fillStyle = '#FFFFFF';
-    ctx3.fillRect(0, 0, p3W, p3H);
-    ctx3.drawImage(img, extraPad, extraPad, targetW, targetH);
+    const p2W = targetW + extraPad * 2;
+    const p2H = targetH + extraPad * 2;
+    const canvas2 = document.createElement('canvas');
+    canvas2.width = p2W;
+    canvas2.height = p2H;
+    const ctx2 = canvas2.getContext('2d', { willReadFrequently: true });
+    ctx2.fillStyle = '#FFFFFF';
+    ctx2.fillRect(0, 0, p2W, p2H);
+    ctx2.drawImage(img, extraPad, extraPad, targetW, targetH);
 
-    const text3 = await scanSourceWithDualEngine(canvas3, 'Pass 3 (Quiet Zone Padding)');
-    disposeCanvas(canvas3);
-    if (text3) { disposeCanvas(baseCanvas); return text3; }
-  } catch (err3) {
-    console.warn('[PhotoScan] Pass 3 error:', err3);
+    const text2 = await scanSourceWithDualEngine(canvas2, 'Pass 3 (Quiet Zone Padding)');
+    disposeCanvas(canvas2);
+    if (text2 && isCandidateValidCaamUrl(text2)) { disposeCanvas(baseCanvas); return text2; }
+  } catch (err2) {
+    console.warn('[PhotoScan] Pass 3 error:', err2);
   }
 
-  // PASS 4: Individual RGB Channel Isolation Pass (Blue, Red, Green)
+  // PASS 3: Individual RGB Channel Isolation Pass (Blue, Red, Green)
   const channels = [
     { name: 'Blue Channel (Offset Printing Fix)', colIdx: 2 },
     { name: 'Red Channel (Plastic Glare & Blue Card Contrast)', colIdx: 0 },
@@ -1221,13 +1335,13 @@ export async function scanPhotoWithFallback(inputFile) {
 
       const chText = await scanSourceWithDualEngine(chCanvas, 'Pass 4 (' + ch.name + ')');
       disposeCanvas(chCanvas);
-      if (chText) { disposeCanvas(baseCanvas); return chText; }
+      if (chText && isCandidateValidCaamUrl(chText)) { disposeCanvas(baseCanvas); return chText; }
     } catch (chErr) {
       console.warn('[PhotoScan] Pass 4 (' + ch.name + ') error:', chErr);
     }
   }
 
-  // PASS 5: Multi-Angle Canvas Rotation Pass (90 deg, 180 deg, 270 deg)
+  // PASS 4: Multi-Angle Canvas Rotation Pass (90 deg, 180 deg, 270 deg)
   const angles = [90, 180, 270];
   for (const angle of angles) {
     try {
@@ -1251,7 +1365,7 @@ export async function scanPhotoWithFallback(inputFile) {
 
       const textRot = await scanSourceWithDualEngine(rotCanvas, 'Pass 5 (Rotation ' + angle + ' deg)');
       disposeCanvas(rotCanvas);
-      if (textRot) { disposeCanvas(baseCanvas); return textRot; }
+      if (textRot && isCandidateValidCaamUrl(textRot)) { disposeCanvas(baseCanvas); return textRot; }
     } catch (errRot) {
       console.warn('[PhotoScan] Pass 5 (Rotation ' + angle + ' deg) error:', errRot);
     }
@@ -1294,7 +1408,9 @@ if (typeof window !== 'undefined') {
   window.scanPhotoWithFallback = scanPhotoWithFallback;
   window.ensureDecodableImageFile = ensureDecodableImageFile;
   window.loadPhotoToCanvas = loadPhotoToCanvas;
+  window.loadImageElement = loadImageElement;
   window.handleClipboardPaste = handleClipboardPaste;
+  window.isValidCaamUrl = isValidCaamUrl;
   
   // Global safety fallbacks for view switching & dashboard overview
   if (typeof window.showDashboardOverview !== 'function') {
