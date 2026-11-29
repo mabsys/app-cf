@@ -1,4 +1,4 @@
-// ./js/scanner.js (2911_R467) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (2911_R468) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -1038,16 +1038,65 @@ function disposeCanvas(canvas) {
   } catch (e) {}
 }
 
+let zxingLoadingPromise = null;
+
+async function ensureZXingWasmLoaded() {
+  if (typeof window === 'undefined') return null;
+  if (window.ZXingWasm || window.ZXing) {
+    return window.ZXingWasm || window.ZXing;
+  }
+  if (zxingLoadingPromise) return zxingLoadingPromise;
+
+  zxingLoadingPromise = new Promise((resolve) => {
+    let existingScript = document.querySelector('script[src*="zxing-wasm"]');
+    if (existingScript) {
+      existingScript.addEventListener('load', () => resolve(window.ZXingWasm || window.ZXing || null));
+      existingScript.addEventListener('error', () => resolve(null));
+      setTimeout(() => resolve(window.ZXingWasm || window.ZXing || null), 3000);
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'js/vendor/zxing-wasm.js';
+    script.async = true;
+
+    script.onload = () => {
+      console.log('[PhotoScan] ZXing-WASM script loaded successfully.');
+      resolve(window.ZXingWasm || window.ZXing || null);
+    };
+
+    script.onerror = () => {
+      console.warn('[PhotoScan] Local js/vendor/zxing-wasm.js not found. Attempting CDN fallback...');
+      const cdnScript = document.createElement('script');
+      cdnScript.src = 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.3/dist/iife/reader/index.js';
+      cdnScript.async = true;
+      cdnScript.onload = () => {
+        console.log('[PhotoScan] ZXing-WASM loaded via CDN fallback.');
+        resolve(window.ZXingWasm || window.ZXing || null);
+      };
+      cdnScript.onerror = (e) => {
+        console.warn('[PhotoScan] Failed to load ZXing-WASM from CDN fallback:', e);
+        resolve(null);
+      };
+      document.head.appendChild(cdnScript);
+    };
+
+    document.head.appendChild(script);
+  });
+
+  return zxingLoadingPromise;
+}
+
 async function scanSourceWithEngine(source, passName) {
   if (!source) return '';
   console.log('[PhotoScan] Running ' + passName + '...');
 
-  // Engine 1: ZXing WebAssembly Engine (If Loaded in Browser)
+  // Engine 1: ZXing WebAssembly Engine (Auto-Loaded via Local or CDN Fallback)
   if (typeof window !== 'undefined') {
-    const zxing = window.ZXingWasm || window.ZXing;
-    if (zxing) {
-      const options = { formats: ['QRCode', 'QR_CODE'], tryHarder: true, maxNumberOfSymboles: 1 };
-      try {
+    try {
+      const zxing = await ensureZXingWasmLoaded();
+      if (zxing) {
+        const options = { formats: ['QRCode', 'QR_CODE'], tryHarder: true, maxNumberOfSymboles: 1 };
         let results = null;
         if (source instanceof File || source instanceof Blob) {
           if (typeof zxing.readBarcodesFromImageFile === 'function') {
@@ -1071,11 +1120,13 @@ async function scanSourceWithEngine(source, passName) {
             return cleaned;
           }
         }
-      } catch (zxingErr) {}
+      }
+    } catch (zxingErr) {
+      console.warn('[PhotoScan] ZXing-WASM attempt exception on ' + passName + ':', zxingErr.message || zxingErr);
     }
   }
 
-  // Engine 2: Native BarcodeDetector API
+  // Engine 2: Native Browser BarcodeDetector API (Hardware accelerated on iOS 17+ Safari, Android Chrome, Edge)
   if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
     try {
       const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
@@ -1088,7 +1139,9 @@ async function scanSourceWithEngine(source, passName) {
           return cleaned;
         }
       }
-    } catch (nativeErr) {}
+    } catch (nativeErr) {
+      // Continue to QrScanner
+    }
   }
 
   // Engine 3: QrScanner Web Worker Engine
@@ -1097,7 +1150,8 @@ async function scanSourceWithEngine(source, passName) {
       const scanRunner = window.QrScanner._originalScanImage || window.QrScanner.scanImage;
       const res = await scanRunner.call(window.QrScanner, source, {
         returnDetailedScanResult: true,
-        alsoTryWithoutScanRegion: true
+        alsoTryWithoutScanRegion: true,
+        disallowCanvasResizing: true
       });
       const rawText = (typeof res === 'object' ? (res.data || res.text) : res) || '';
       const cleaned = cleanScannedUrl(rawText);
@@ -1105,15 +1159,14 @@ async function scanSourceWithEngine(source, passName) {
         console.log('[PhotoScan] SUCCESS via QrScanner Worker on ' + passName + ':', cleaned);
         return cleaned;
       }
-    } catch (workerErr) {}
+    } catch (workerErr) {
+      // Pass completed
+    }
   }
 
   return '';
 }
 
-/**
- * Optimized 1600px Multi-Pass Photo Scanner Engine (R467)
- */
 export async function scanPhotoWithFallback(inputFile) {
   if (!inputFile) {
     console.warn('[PhotoScan] Aborted: No input file provided.');
