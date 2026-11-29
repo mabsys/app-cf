@@ -62,6 +62,8 @@ const ASSETS_TO_CACHE = [
   'js/vendor/qr-scanner-worker.min.js',
   'js/vendor/qrcode.min.js',
   'js/vendor/heic2any.min.js',
+  'js/vendor/zxing-wasm.js', // Pre-cache IIFE script './js/vendor/zxing\_reader.wasm', // Pre-cache WASM binary
+  'js/vendor/zxing_reader.wasm',
 
   // Static Assets, Icons & Guides
   'assets/icons/icon-192.png',
