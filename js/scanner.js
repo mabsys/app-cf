@@ -1,4 +1,4 @@
-// ./js/scanner.js (2911_R470) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (2911_R471) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -851,10 +851,156 @@ export async function ensureMobileSafeImageFile(inputFile, maxDimension = 1280) 
  * Safely loads any photo/image file into memory as a 2D HTML5 Canvas.
  * Handles HEIC conversion, mobile safe downscaling (max 1280px), and +15% quiet zone padding.
  */
+
+/**
+ * Dynamic Loader Helper for ZXing-WASM Engine
+ */
+async function ensureZXingWasmLoaded() {
+  if (typeof window === 'undefined') return false;
+  if (window.ZXingWASM || window.ZXingWasm || window.ZXing) return true;
+
+  return new Promise((resolve) => {
+    const existing = document.querySelector('script[src*="zxing-wasm"]');
+    if (existing) {
+      let count = 0;
+      const interval = setInterval(() => {
+        count++;
+        if (window.ZXingWASM || window.ZXingWasm || window.ZXing) {
+          clearInterval(interval);
+          resolve(true);
+        } else if (count > 25) {
+          clearInterval(interval);
+          resolve(false);
+        }
+      }, 100);
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'js/vendor/zxing-wasm.js';
+    script.onload = () => {
+      console.log('[PhotoScan] Dynamic ZXing-WASM script loaded.');
+      resolve(true);
+    };
+    script.onerror = () => {
+      console.warn('[PhotoScan] Local js/vendor/zxing-wasm.js fetch skipped/failed, attempting CDN fallback...');
+      const cdnScript = document.createElement('script');
+      cdnScript.src = 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js';
+      cdnScript.onload = () => resolve(true);
+      cdnScript.onerror = () => resolve(false);
+      document.head.appendChild(cdnScript);
+    };
+    document.head.appendChild(script);
+  });
+}
+
+/**
+ * ZXing-WASM Primary C++ WebAssembly Decoder Wrapper
+ */
+async function scanWithZXingWasm(source) {
+  if (typeof window === 'undefined') return '';
+  const zxing = window.ZXingWASM || window.ZXingWasm || window.ZXing;
+  if (!zxing) return '';
+
+  const options = {
+    formats: ['QRCode', 'QR_CODE'],
+    tryHarder: true,
+    maxNumberOfSymbols: 1
+  };
+
+  try {
+    let results = null;
+    if (source instanceof File || source instanceof Blob) {
+      if (typeof zxing.readBarcodesFromImageFile === 'function') {
+        results = await zxing.readBarcodesFromImageFile(source, options);
+      } else if (typeof zxing.readBarcodes === 'function') {
+        results = await zxing.readBarcodes(source, options);
+      }
+    } else if (source instanceof HTMLCanvasElement) {
+      const ctx = source.getContext('2d', { willReadFrequently: true });
+      if (ctx && source.width > 0 && source.height > 0) {
+        const imgData = ctx.getImageData(0, 0, source.width, source.height);
+        if (typeof zxing.readBarcodesFromImageData === 'function') {
+          results = await zxing.readBarcodesFromImageData(imgData, options);
+        } else if (typeof zxing.readBarcodes === 'function') {
+          results = await zxing.readBarcodes(imgData, options);
+        }
+      }
+    } else if (source instanceof HTMLImageElement || (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap)) {
+      if (typeof zxing.readBarcodes === 'function') {
+        results = await zxing.readBarcodes(source, options);
+      }
+    }
+
+    if (results && results.length > 0) {
+      const rawText = results[0].text || results[0].rawValue || results[0].data || '';
+      const cleaned = cleanScannedUrl(rawText);
+      if (cleaned && isCandidateValidCaamUrl(cleaned)) {
+        return cleaned;
+      }
+    }
+  } catch (err) {
+    console.warn('[PhotoScan] ZXing-WASM decode attempt:', err.message || err);
+  }
+  return '';
+}
+
+/**
+ * Triple-Engine Scanner Wrapper for HTMLCanvasElement / HTMLImageElement
+ */
+async function scanSourceWithTripleEngine(source, passName) {
+  if (!source) return '';
+
+  console.log('[PhotoScan] Running ' + passName + '...');
+
+  // Engine 1: Primary ZXing-WASM WebAssembly Engine
+  const zxingResult = await scanWithZXingWasm(source);
+  if (zxingResult && isCandidateValidCaamUrl(zxingResult)) {
+    console.log('[PhotoScan] SUCCESS via ZXing-WASM on ' + passName + ':', zxingResult);
+    return zxingResult;
+  }
+
+  // Engine 2: Native BarcodeDetector API (Strictly Gated via isValidCaamUrl)
+  if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+    try {
+      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      const barcodes = await detector.detect(source);
+      if (barcodes && barcodes.length > 0) {
+        const rawText = barcodes[0].rawValue || barcodes[0].data || '';
+        const cleaned = cleanScannedUrl(rawText);
+        if (cleaned && isCandidateValidCaamUrl(cleaned)) {
+          console.log('[PhotoScan] SUCCESS via Native BarcodeDetector on ' + passName + ':', cleaned);
+          return cleaned;
+        }
+      }
+    } catch (nativeErr) {}
+  }
+
+  // Engine 3: QrScanner Web Worker Engine
+  if (typeof window !== 'undefined' && window.QrScanner) {
+    try {
+      const scanRunner = window.QrScanner._originalScanImage || window.QrScanner.scanImage;
+      const res = await scanRunner.call(window.QrScanner, source, {
+        returnDetailedScanResult: true,
+        alsoTryWithoutScanRegion: true,
+        disallowCanvasResizing: true
+      });
+      const rawText = (typeof res === 'object' ? (res.data || res.text) : res) || '';
+      const cleaned = cleanScannedUrl(rawText);
+      if (cleaned && isCandidateValidCaamUrl(cleaned)) {
+        console.log('[PhotoScan] SUCCESS via QrScanner Worker on ' + passName + ':', cleaned);
+        return cleaned;
+      }
+    } catch (workerErr) {}
+  }
+
+  return '';
+}
+
 export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
   if (!inputFile) return null;
 
-  console.log(`[PhotoScan] Input file received: ${inputFile.name || 'unnamed'} (${inputFile.size || 0} bytes, type: ${inputFile.type || 'unknown'})`);
+  console.log('[PhotoScan] Input file received: ' + (inputFile.name || 'unnamed') + ' (' + (inputFile.size || 0) + ' bytes, type: ' + (inputFile.type || 'unknown') + ')');
 
   let file = inputFile;
   try {
@@ -866,7 +1012,6 @@ export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
   }
   if (!file) return null;
 
-  // Load image into an HTMLImageElement using ObjectURL or FileReader DataURL fallback
   const img = await new Promise((resolve, reject) => {
     let resolved = false;
 
@@ -899,7 +1044,6 @@ export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
 
     tempImg.onerror = (err) => {
       cleanup();
-      // Fallback to FileReader DataURL if ObjectURL fails
       if (!resolved && typeof FileReader !== 'undefined') {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -967,11 +1111,10 @@ export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
   ctx.fillRect(0, 0, paddedW, paddedH);
   ctx.drawImage(img, pad, pad, targetW, targetH);
 
-  console.log(`[PhotoScan] Base Canvas prepared: ${paddedW}x${paddedH} (Image scaled to ${targetW}x${targetH}, pad=${pad})`);
+  console.log('[PhotoScan] Base Canvas prepared: ' + paddedW + 'x' + paddedH + ' (Image scaled to ' + targetW + 'x' + targetH + ', pad=' + pad + ')');
 
   return {
     canvas,
-    ctx,
     img,
     origW,
     origH,
@@ -984,120 +1127,27 @@ export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
 }
 
 /**
- * Executes QR decoding on an HTMLCanvasElement using Native BarcodeDetector (Primary)
- * and QrScanner Web Worker (Fallback).
+ * Multi-Pass Hybrid ZXing-WASM + R445 Fallback Photo Scanner Engine (R471)
  */
-
-function disposeCanvas(canvas) {
-  if (!canvas) return;
-  try {
-    canvas.width = 0;
-    canvas.height = 0;
-  } catch (e) {}
-}
-
-async function scanWithZXingWasm(source) {
-  if (typeof window === 'undefined') return '';
-  const zxing = window.ZXingWasm || window.ZXing;
-  if (!zxing) return '';
-
-  const options = {
-    formats: ['QRCode', 'QR_CODE'],
-    tryHarder: true,
-    maxNumberOfSymboles: 1
-  };
-
-  try {
-    let results = null;
-    if (source instanceof File || source instanceof Blob) {
-      if (typeof zxing.readBarcodesFromImageFile === 'function') {
-        results = await zxing.readBarcodesFromImageFile(source, options);
-      } else if (typeof zxing.readBarcodes === 'function') {
-        results = await zxing.readBarcodes(source, options);
-      }
-    } else if (source instanceof HTMLCanvasElement || source instanceof HTMLImageElement || (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap)) {
-      if (typeof zxing.readBarcodesFromCanvas === 'function') {
-        results = await zxing.readBarcodesFromCanvas(source, options);
-      } else if (typeof zxing.readBarcodes === 'function') {
-        results = await zxing.readBarcodes(source, options);
-      }
-    }
-
-    if (results && results.length > 0) {
-      const rawText = results[0].text || results[0].rawValue || results[0].data || '';
-      const cleaned = cleanScannedUrl(rawText);
-      if (cleaned && isCandidateValidCaamUrl(cleaned)) {
-        return cleaned;
-      }
-    }
-  } catch (err) {}
-  return '';
-}
-
-async function scanSourceWithTripleEngine(sourceCanvas, passName) {
-  if (!sourceCanvas) return '';
-
-  console.log('[PhotoScan] Running ' + passName + '...');
-
-  // Engine 1: ZXing WebAssembly Engine
-  const zxingRes = await scanWithZXingWasm(sourceCanvas);
-  if (zxingRes && isCandidateValidCaamUrl(zxingRes)) {
-    console.log('[PhotoScan] SUCCESS via ZXing-WASM on ' + passName + ':', zxingRes);
-    return zxingRes;
-  }
-
-  // Engine 2: Native BarcodeDetector API (Strictly Gated via isValidCaamUrl)
-  if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
-    try {
-      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-      const barcodes = await detector.detect(sourceCanvas);
-      if (barcodes && barcodes.length > 0) {
-        const raw = barcodes[0].rawValue || barcodes[0].data || '';
-        const cleaned = cleanScannedUrl(raw);
-        if (cleaned && isCandidateValidCaamUrl(cleaned)) {
-          console.log('[PhotoScan] SUCCESS via Native BarcodeDetector on ' + passName + ':', cleaned);
-          return cleaned;
-        }
-      }
-    } catch (nativeErr) {}
-  }
-
-  // Engine 3: QrScanner Web Worker Engine
-  if (typeof window !== 'undefined' && window.QrScanner) {
-    try {
-      const scanRunner = window.QrScanner._originalScanImage || window.QrScanner.scanImage;
-      const res = await scanRunner.call(window.QrScanner, sourceCanvas, {
-        returnDetailedScanResult: true,
-        alsoTryWithoutScanRegion: true
-      });
-      const text = (typeof res === 'object' ? (res.data || res.text) : res) || '';
-      const cleaned = cleanScannedUrl(text);
-      if (cleaned && isCandidateValidCaamUrl(cleaned)) {
-        console.log('[PhotoScan] SUCCESS via QrScanner Worker on ' + passName + ':', cleaned);
-        return cleaned;
-      }
-    } catch (workerErr) {}
-  }
-
-  return '';
-}
-
 export async function scanPhotoWithFallback(inputFile) {
   if (!inputFile) {
     console.warn('[PhotoScan] Aborted: No input file provided.');
     return '';
   }
 
-  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R470) ---');
+  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R471) ---');
 
-  // STEP 1: Direct Raw File Scan via ZXing-WASM (0 Canvas Overhead)
+  // STEP 1: Ensure ZXing-WASM Engine is Loaded
+  await ensureZXingWasmLoaded();
+
+  // STEP 2: Direct Primary Raw File Scan via ZXing-WASM C++ Engine (0 Canvas Overhead)
   const directWasm = await scanWithZXingWasm(inputFile);
   if (directWasm && isCandidateValidCaamUrl(directWasm)) {
     console.log('[PhotoScan] SUCCESS via Direct ZXing-WASM (Raw File Scan):', directWasm);
     return directWasm;
   }
 
-  // STEP 2: HEIC pre-conversion check
+  // STEP 3: HEIC Pre-conversion & Base Canvas Loading
   let file = inputFile;
   if (typeof ensureDecodableImageFile === 'function') {
     try {
@@ -1176,7 +1226,7 @@ export async function scanPhotoWithFallback(inputFile) {
       }
       chCtx.putImageData(imgData, 0, 0);
 
-      const textCh = await scanSourceWithTripleEngine(chCanvas, );
+      const textCh = await scanSourceWithTripleEngine(chCanvas, 'Pass 3 (' + ch.name + ')');
       disposeCanvas(chCanvas);
       if (textCh) {
         disposeCanvas(baseCanvas);
@@ -1191,13 +1241,11 @@ export async function scanPhotoWithFallback(inputFile) {
     try {
       const rotCanvas = document.createElement('canvas');
       const rad = (angle * Math.PI) / 180;
-      if (angle === 90 || angle === 270) {
-        rotCanvas.width = paddedH;
-        rotCanvas.height = paddedW;
-      } else {
-        rotCanvas.width = paddedW;
-        rotCanvas.height = paddedH;
-      }
+      const is90or270 = angle === 90 || angle === 270;
+
+      rotCanvas.width = is90or270 ? paddedH : paddedW;
+      rotCanvas.height = is90or270 ? paddedW : paddedH;
+
       const rotCtx = rotCanvas.getContext('2d', { willReadFrequently: true });
       rotCtx.fillStyle = '#FFFFFF';
       rotCtx.fillRect(0, 0, rotCanvas.width, rotCanvas.height);
@@ -1205,7 +1253,7 @@ export async function scanPhotoWithFallback(inputFile) {
       rotCtx.rotate(rad);
       rotCtx.drawImage(baseCanvas, -paddedW / 2, -paddedH / 2);
 
-      const textRot = await scanSourceWithTripleEngine(rotCanvas, );
+      const textRot = await scanSourceWithTripleEngine(rotCanvas, 'Pass 4 (Rotation ' + angle + ' deg)');
       disposeCanvas(rotCanvas);
       if (textRot) {
         disposeCanvas(baseCanvas);
@@ -1215,10 +1263,9 @@ export async function scanPhotoWithFallback(inputFile) {
   }
 
   disposeCanvas(baseCanvas);
-  console.log('[PhotoScan] Multi-pass photo scan completed. No valid QR code detected across all passes.');
+  console.warn('[PhotoScan] Multi-pass photo scan completed. No valid QR code detected across all passes.');
   return '';
 }
-
 
 // Monkey-patch window.QrScanner.scanImage to enable fallback passes automatically
 if (typeof window !== 'undefined' && window.QrScanner && !window.QrScanner._originalScanImage) {
@@ -1229,42 +1276,11 @@ if (typeof window !== 'undefined' && window.QrScanner && !window.QrScanner._orig
     } catch (err) {
       if (a && (a instanceof File || a instanceof Blob || a instanceof HTMLImageElement || a instanceof HTMLCanvasElement)) {
         const fallbackText = await scanPhotoWithFallback(a);
-        if (fallbackText) {
-          const isDetailed = (b && typeof b === 'object' && b.returnDetailedScanResult) || h;
-          if (isDetailed) {
-            return { data: fallbackText, cornerPoints: [] };
-          }
-          return fallbackText;
+        if (fallbackText && isCandidateValidCaamUrl(fallbackText)) {
+          return { data: fallbackText, cornerPoints: [] };
         }
       }
       throw err;
     }
   };
-}
-
-if (typeof window !== 'undefined') {
-  window.startScanner = startScanner;
-  window.stopScanner = stopScanner;
-  window.switchScanHubTab = switchScanHubTab;
-  window.cycleCameraLens = cycleCameraLens;
-  window.toggleTorch = toggleTorch;
-  window.updateCameraControlUI = updateCameraControlUI;
-  window.scanPhotoWithFallback = scanPhotoWithFallback;
-  window.ensureDecodableImageFile = ensureDecodableImageFile;
-  window.loadPhotoToCanvas = loadPhotoToCanvas;
-  window.handleClipboardPaste = handleClipboardPaste;
-  
-  // Global safety fallbacks for view switching & dashboard overview
-  if (typeof window.showDashboardOverview !== 'function') {
-    window.showDashboardOverview = function() {
-      if (typeof window.showView === 'function') {
-        window.showView('dashboard-view', 'overview');
-      } else if (typeof window.renderDashboardView === 'function') {
-        window.renderDashboardView();
-        if (typeof window.switchResultTab === 'function') {
-          window.switchResultTab('overview');
-        }
-      }
-    };
-  }
 }
