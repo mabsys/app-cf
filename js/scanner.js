@@ -1,4 +1,4 @@
-// ./js/scanner.js (2811_R451) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (2811_R452) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -738,66 +738,144 @@ export async function ensureDecodableImageFile(file) {
   return file;
 }
 
-// Sanitize & Clean Raw QR Decoder Output Strings
-export function sanitizeScannedText(rawText) {
-  if (!rawText || typeof rawText !== 'string') return '';
-  let cleaned = rawText.trim();
-  cleaned = cleaned.replace(/[\uFEFF\u200B\u200C\u200D\u0000-\u001F\u7F-\u009F]/g, '');
-  cleaned = cleaned.replace(/&amp;/gi, '&');
-  return cleaned.trim().replace(/^["']|["']$/g, '');
-}
+export async function ensureMobileSafeImageFile(inputFile, maxDimension = 1280) {
+  if (!inputFile) return inputFile;
 
-// Validate CAAM eCLIPSE QR Code URL Structure
-export function isValidCaamUrl(urlStr) {
-  if (!urlStr || typeof urlStr !== 'string') return false;
-  let trimmed = sanitizeScannedText(urlStr);
-  if (!trimmed) return false;
+  console.log(`[PhotoScan] Input file received: ${inputFile.name || 'unnamed'} (${inputFile.size || 0} bytes, type: ${inputFile.type || 'unknown'})`);
 
-  if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
-    trimmed = "https://" + trimmed;
-  }
-
-  try {
-    const parsed = new URL(trimmed);
-    const host = parsed.hostname.toLowerCase();
-    const path = parsed.pathname.toLowerCase();
-
-    const isValidProtocol = parsed.protocol === "http:" || parsed.protocol === "https:";
-    const isCaamDomain = host.includes("caam.gov.my") || host.includes("eclipse.caam") || host === "eclipse.caam.gov.my";
-    const isValidEndpoint = path.endsWith("/elicensing/userprofileqr.do") || path.endsWith("/digitallicence/info.do") || path.includes("info.do") || path.includes("userprofileqr.do");
-
-    if (!isValidProtocol || !isCaamDomain || !isValidEndpoint) return false;
-
-    const personId = parsed.searchParams.get("pid") || parsed.searchParams.get("personid") || parsed.searchParams.get("personId");
-    const key = parsed.searchParams.get("key");
-    const codekey = parsed.searchParams.get("codekey");
-
-    const isPersonIdValid = Boolean(personId && /^\d{10,}$/.test(personId.trim()));
-    const isKeyValid = Boolean(key && /^[a-fA-F0-9]{32}$/.test(key.trim()));
-    const isCodekeyValid = Boolean(codekey && /^\d{2}$/.test(codekey.trim()));
-
-    return isPersonIdValid && isKeyValid && isCodekeyValid;
-  } catch (e) {
-    return false;
-  }
-}
-
-// Load Image File to HTMLImageElement with ObjectURL + DataURL Fallbacks
-async function loadImageElement(inputFile) {
-  if (!inputFile) return null;
   let file = inputFile;
   try {
     file = await ensureDecodableImageFile(inputFile);
-  } catch (e) {}
+  } catch (heicErr) {
+    console.warn('[PhotoScan] ensureDecodableImageFile warning:', heicErr);
+  }
+  if (!file) return inputFile;
 
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     let resolved = false;
+
+    const timeoutTimer = setTimeout(() => {
+      if (!resolved) {
+        resolved = true;
+        console.warn('[PhotoScan] ensureMobileSafeImageFile timed out after 3.5s, proceeding with file as-is.');
+        resolve(file);
+      }
+    }, 3500);
+
+    const safeResolve = (resultFile) => {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timeoutTimer);
+        resolve(resultFile);
+      }
+    };
+
+    let url = null;
+    try {
+      url = URL.createObjectURL(file);
+    } catch (urlErr) {
+      console.warn('[PhotoScan] URL.createObjectURL failed:', urlErr);
+      safeResolve(file);
+      return;
+    }
+
+    const img = new Image();
+
+    const cleanup = () => {
+      if (url) {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+      }
+      img.onload = null;
+      img.onerror = null;
+    };
+
+    img.onload = () => {
+      const origW = img.naturalWidth || img.width || 0;
+      const origH = img.naturalHeight || img.height || 0;
+      const maxDim = Math.max(origW, origH);
+
+      console.log(`[PhotoScan] Image loaded in memory: ${origW}x${origH} (maxDim=${maxDim})`);
+
+      if (maxDim <= 0 || maxDim <= maxDimension) {
+        cleanup();
+        safeResolve(file);
+        return;
+      }
+
+      const scale = maxDimension / maxDim;
+      const targetW = Math.round(origW * scale);
+      const targetH = Math.round(origH * scale);
+
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+        canvas.toBlob((blob) => {
+          cleanup();
+          if (blob) {
+            const fileName = (file.name || 'photo').replace(/\.[^/.]+$/, '') + '_safedownscale.jpg';
+            const downscaledFile = new File([blob], fileName, { type: 'image/jpeg' });
+            console.log(`[PhotoScan] Successfully downscaled image to ${targetW}x${targetH} (${blob.size} bytes)`);
+            safeResolve(downscaledFile);
+          } else {
+            safeResolve(file);
+          }
+        }, 'image/jpeg', 0.92);
+      } catch (err) {
+        console.warn('[PhotoScan] Mobile downscaling canvas failed, using file:', err);
+        cleanup();
+        safeResolve(file);
+      }
+    };
+
+    img.onerror = (err) => {
+      console.warn('[PhotoScan] Image load failed during downscaling, using file:', err);
+      cleanup();
+      safeResolve(file);
+    };
+
+    img.src = url;
+  });
+}
+
+// ============================================================================
+// DUAL-ENGINE CANVAS DECODER & 7-PASS PHOTO SCAN PIPELINE
+// ============================================================================
+
+/**
+ * Safely loads any photo/image file into memory as a 2D HTML5 Canvas.
+ * Handles HEIC conversion, mobile safe downscaling (max 1280px), and +15% quiet zone padding.
+ */
+export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
+  if (!inputFile) return null;
+
+  console.log(`[PhotoScan] Input file received: ${inputFile.name || 'unnamed'} (${inputFile.size || 0} bytes, type: ${inputFile.type || 'unknown'})`);
+
+  let file = inputFile;
+  try {
+    if (typeof ensureDecodableImageFile === 'function') {
+      file = await ensureDecodableImageFile(inputFile);
+    }
+  } catch (heicErr) {
+    console.warn('[PhotoScan] ensureDecodableImageFile warning:', heicErr);
+  }
+  if (!file) return null;
+
+  // Load image into an HTMLImageElement using ObjectURL or FileReader DataURL fallback
+  const img = await new Promise((resolve, reject) => {
+    let resolved = false;
+
     const timeoutId = setTimeout(() => {
       if (!resolved) {
         resolved = true;
-        reject(new Error('Image load timed out'));
+        reject(new Error('Image load timed out after 5.0s'));
       }
-    }, 4000);
+    }, 5000);
 
     const tempImg = new Image();
     let objectUrl = null;
@@ -805,7 +883,7 @@ async function loadImageElement(inputFile) {
     const cleanup = () => {
       clearTimeout(timeoutId);
       if (objectUrl) {
-        try { URL.revokeObjectURL(objectUrl); } catch (err) {}
+        try { URL.revokeObjectURL(objectUrl); } catch (e) {}
       }
       tempImg.onload = null;
       tempImg.onerror = null;
@@ -821,6 +899,7 @@ async function loadImageElement(inputFile) {
 
     tempImg.onerror = (err) => {
       cleanup();
+      // Fallback to FileReader DataURL if ObjectURL fails
       if (!resolved && typeof FileReader !== 'undefined') {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -859,87 +938,6 @@ async function loadImageElement(inputFile) {
       tempImg.onerror(urlErr);
     }
   });
-}
-
-// Dual-Engine QR Scanner with Strict URL Validation
-async function scanSourceWithDualEngine(sourceCanvas, passName) {
-  if (!sourceCanvas) return null;
-
-  console.log(`[PhotoScan] Running ${passName}...`);
-
-  let candidateText = '';
-
-  // Method 1: QrScanner Web Worker Engine (Primary for precision)
-  if (typeof window !== 'undefined' && window.QrScanner) {
-    try {
-      const scanRunner = window.QrScanner._originalScanImage || window.QrScanner.scanImage;
-      const res = await scanRunner.call(window.QrScanner, sourceCanvas, {
-        returnDetailedScanResult: true,
-        alsoTryWithoutScanRegion: true
-      });
-      const rawText = (typeof res === 'object' ? (res.data || res.text) : res) || '';
-      const text = sanitizeScannedText(rawText);
-      if (text) {
-        if (isValidCaamUrl(text)) {
-          console.log(`[PhotoScan] SUCCESS (Valid eCLIPSE URL) via QrScanner Worker on ${passName}:`, text);
-          return { text, isValid: true };
-        } else {
-          console.warn(`[PhotoScan] QrScanner Worker on ${passName} decoded mangled/invalid URL candidate: "${text}". Continuing fallback passes...`);
-          candidateText = text;
-        }
-      }
-    } catch (workerErr) {
-      const msg = (typeof workerErr === 'object' ? workerErr.message : workerErr) || 'No QR code found';
-      console.log(`[PhotoScan] QrScanner Worker attempt on ${passName}:`, msg);
-    }
-  }
-
-  // Method 2: Native BarcodeDetector API (Hardware accelerated on canvas)
-  if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
-    try {
-      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-      const barcodes = await detector.detect(sourceCanvas);
-      if (barcodes && barcodes.length > 0) {
-        const rawText = barcodes[0].rawValue || barcodes[0].data || '';
-        const text = sanitizeScannedText(rawText);
-        if (text) {
-          if (isValidCaamUrl(text)) {
-            console.log(`[PhotoScan] SUCCESS (Valid eCLIPSE URL) via Native BarcodeDetector on ${passName}:`, text);
-            return { text, isValid: true };
-          } else {
-            console.warn(`[PhotoScan] Native BarcodeDetector on ${passName} decoded mangled/invalid URL candidate: "${text}". Continuing fallback passes...`);
-            if (!candidateText) candidateText = text;
-          }
-        }
-      }
-    } catch (nativeErr) {
-      console.warn(`[PhotoScan] Native BarcodeDetector attempt on ${passName}:`, nativeErr.message || nativeErr);
-    }
-  }
-
-  return candidateText ? { text: candidateText, isValid: false } : null;
-}
-
-/**
- * 7-Pass Robust Fallback Photo Scanner Engine (R450)
- */
-export async function scanPhotoWithFallback(inputFile) {
-  if (!inputFile) {
-    console.warn('[PhotoScan] Aborted: No input file provided.');
-    return '';
-  }
-
-  console.log('[PhotoScan] --- STARTING 7-PASS PHOTO SCAN (R450) ---');
-
-  let img = null;
-  try {
-    img = await loadImageElement(inputFile);
-  } catch (err) {
-    console.warn('[PhotoScan] Unable to load image file into memory:', err);
-    return '';
-  }
-
-  if (!img) return '';
 
   const origW = img.naturalWidth || img.width || 640;
   const origH = img.naturalHeight || img.height || 640;
@@ -947,8 +945,8 @@ export async function scanPhotoWithFallback(inputFile) {
 
   let targetW = origW;
   let targetH = origH;
-  if (maxDim > 1280) {
-    const scale = 1280 / maxDim;
+  if (maxDim > maxDimension) {
+    const scale = maxDimension / maxDim;
     targetW = Math.round(origW * scale);
     targetH = Math.round(origH * scale);
   } else if (maxDim < 300 && maxDim > 0) {
@@ -961,53 +959,141 @@ export async function scanPhotoWithFallback(inputFile) {
   const paddedW = targetW + pad * 2;
   const paddedH = targetH + pad * 2;
 
-  // Single Reusable Offscreen Canvas for VRAM Memory Protection
-  const workCanvas = document.createElement('canvas');
-  workCanvas.width = paddedW;
-  workCanvas.height = paddedH;
-  const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+  const canvas = document.createElement('canvas');
+  canvas.width = paddedW;
+  canvas.height = paddedH;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, paddedW, paddedH);
+  ctx.drawImage(img, pad, pad, targetW, targetH);
 
-  const renderBaseImage = (pW, pH, pPad, tW, tH) => {
-    workCanvas.width = pW;
-    workCanvas.height = pH;
-    workCtx.fillStyle = '#FFFFFF';
-    workCtx.fillRect(0, 0, pW, pH);
-    workCtx.drawImage(img, pPad, pPad, tW, tH);
+  console.log(`[PhotoScan] Base Canvas prepared: ${paddedW}x${paddedH} (Image scaled to ${targetW}x${targetH}, pad=${pad})`);
+
+  return {
+    canvas,
+    ctx,
+    img,
+    origW,
+    origH,
+    targetW,
+    targetH,
+    paddedW,
+    paddedH,
+    pad
   };
+}
 
-  const cleanupMemory = () => {
+/**
+ * Executes QR decoding on an HTMLCanvasElement using Native BarcodeDetector (Primary)
+ * and QrScanner Web Worker (Fallback).
+ */
+function sanitizeScannedText(rawText) {
+  if (!rawText || typeof rawText !== 'string') return '';
+  let cleaned = rawText.trim();
+  cleaned = cleaned.replace(/[\uFEFF\u200B\u200C\u200D\u0000-\u001F\u7F-\u009F]/g, '');
+  cleaned = cleaned.replace(/&amp;/gi, '&');
+  return cleaned.trim().replace(/^["']|["']$/g, '');
+}
+
+async function scanSourceWithDualEngine(sourceCanvas, passName) {
+  if (!sourceCanvas) return '';
+
+  console.log(`[PhotoScan] Running ${passName}...`);
+
+  // Method 1: Native BarcodeDetector API (Hardware accelerated on iOS 17+ Safari, Android Chrome, Edge)
+  if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
     try {
-      workCanvas.width = 0;
-      workCanvas.height = 0;
-    } catch (e) {}
-  };
+      const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+      const barcodes = await detector.detect(sourceCanvas);
+      if (barcodes && barcodes.length > 0) {
+        const raw = barcodes[0].rawValue || barcodes[0].data || '';
+        const text = sanitizeScannedText(raw);
+        if (text) {
+          console.log(`[PhotoScan] SUCCESS via Native BarcodeDetector on ${passName}:`, text);
+          return text;
+        }
+      }
+    } catch (nativeErr) {
+      console.warn(`[PhotoScan] Native BarcodeDetector attempt on ${passName}:`, nativeErr.message || nativeErr);
+    }
+  }
 
-  let fallbackCandidate = '';
+  // Method 2: QrScanner Web Worker Engine
+  if (typeof window !== 'undefined' && window.QrScanner) {
+    try {
+      const scanRunner = window.QrScanner._originalScanImage || window.QrScanner.scanImage;
+      const res = await scanRunner.call(window.QrScanner, sourceCanvas, {
+        returnDetailedScanResult: true,
+        alsoTryWithoutScanRegion: true
+      });
+      const raw = (typeof res === 'object' ? (res.data || res.text) : res) || '';
+      const text = sanitizeScannedText(raw);
+      if (text) {
+        console.log(`[PhotoScan] SUCCESS via QrScanner Worker on ${passName}:`, text);
+        return text;
+      }
+    } catch (workerErr) {
+      const msg = (typeof workerErr === 'object' ? workerErr.message : workerErr) || 'No QR code found';
+      console.log(`[PhotoScan] QrScanner Worker attempt on ${passName}:`, msg);
+    }
+  }
+
+  return '';
+}
+
+/**
+ * 7-Pass Robust Fallback Photo Scanner Engine
+ */
+export async function scanPhotoWithFallback(inputFile) {
+  if (!inputFile) {
+    console.warn('[PhotoScan] Aborted: No input file provided.');
+    return '';
+  }
+
+  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN ---');
+
+  let baseInfo = null;
+  try {
+    baseInfo = await loadPhotoToCanvas(inputFile, 1280);
+  } catch (loadErr) {
+    console.warn('[PhotoScan] Failed to load input photo to canvas:', loadErr);
+    return '';
+  }
+
+  if (!baseInfo || !baseInfo.canvas) {
+    console.warn('[PhotoScan] Aborted: Base canvas initialization failed.');
+    return '';
+  }
+
+  const { canvas: baseCanvas, img, origW, origH, targetW, targetH, paddedW, paddedH, pad } = baseInfo;
+
+  const disposeCanvas = (c) => {
+    if (c && typeof c === 'object') {
+      try { c.width = 0; c.height = 0; } catch (e) {}
+    }
+  };
 
   // PASS 1: Base Padded Canvas Scan
-  try {
-    renderBaseImage(paddedW, paddedH, pad, targetW, targetH);
-    const res1 = await scanSourceWithDualEngine(workCanvas, 'Pass 1 (Base Padded Canvas)');
-    if (res1) {
-      if (res1.isValid) { cleanupMemory(); return res1.text; }
-      if (!fallbackCandidate) fallbackCandidate = res1.text;
-    }
-  } catch (err1) {
-    console.warn('[PhotoScan] Pass 1 error:', err1);
-  }
+  const text1 = await scanSourceWithDualEngine(baseCanvas, 'Pass 1 (Base Padded Canvas)');
+  if (text1) { disposeCanvas(baseCanvas); return text1; }
+  disposeCanvas(baseCanvas);
 
   // PASS 2: Quiet Zone White Margin Border Pass (+25% Extra Padding)
   try {
     const extraPad = Math.round(Math.max(targetW, targetH) * 0.25);
     const p2W = targetW + extraPad * 2;
     const p2H = targetH + extraPad * 2;
-    renderBaseImage(p2W, p2H, extraPad, targetW, targetH);
+    const canvas2 = document.createElement('canvas');
+    canvas2.width = p2W;
+    canvas2.height = p2H;
+    const ctx2 = canvas2.getContext('2d', { willReadFrequently: true });
+    ctx2.fillStyle = '#FFFFFF';
+    ctx2.fillRect(0, 0, p2W, p2H);
+    ctx2.drawImage(img, extraPad, extraPad, targetW, targetH);
 
-    const res2 = await scanSourceWithDualEngine(workCanvas, 'Pass 2 (Quiet Zone Padding)');
-    if (res2) {
-      if (res2.isValid) { cleanupMemory(); return res2.text; }
-      if (!fallbackCandidate) fallbackCandidate = res2.text;
-    }
+    const text2 = await scanSourceWithDualEngine(canvas2, 'Pass 2 (Quiet Zone Padding)');
+    if (text2) { disposeCanvas(canvas2); return text2; }
+    disposeCanvas(canvas2);
   } catch (err2) {
     console.warn('[PhotoScan] Pass 2 error:', err2);
   }
@@ -1021,8 +1107,15 @@ export async function scanPhotoWithFallback(inputFile) {
 
   for (const ch of channels) {
     try {
-      renderBaseImage(paddedW, paddedH, pad, targetW, targetH);
-      const imgData = workCtx.getImageData(0, 0, paddedW, paddedH);
+      const chCanvas = document.createElement('canvas');
+      chCanvas.width = paddedW;
+      chCanvas.height = paddedH;
+      const chCtx = chCanvas.getContext('2d', { willReadFrequently: true });
+      chCtx.fillStyle = '#FFFFFF';
+      chCtx.fillRect(0, 0, paddedW, paddedH);
+      chCtx.drawImage(img, pad, pad, targetW, targetH);
+
+      const imgData = chCtx.getImageData(0, 0, paddedW, paddedH);
       const data = imgData.data;
 
       for (let i = 0; i < data.length; i += 4) {
@@ -1032,13 +1125,11 @@ export async function scanPhotoWithFallback(inputFile) {
         data[i + 2] = val;
       }
 
-      workCtx.putImageData(imgData, 0, 0);
+      chCtx.putImageData(imgData, 0, 0);
 
-      const res3 = await scanSourceWithDualEngine(workCanvas, `Pass 3 (${ch.name})`);
-      if (res3) {
-        if (res3.isValid) { cleanupMemory(); return res3.text; }
-        if (!fallbackCandidate) fallbackCandidate = res3.text;
-      }
+      const chText = await scanSourceWithDualEngine(chCanvas, `Pass 3 (${ch.name})`);
+      if (chText) { disposeCanvas(chCanvas); return chText; }
+      disposeCanvas(chCanvas);
     } catch (chErr) {
       console.warn(`[PhotoScan] Pass 3 (${ch.name}) error:`, chErr);
     }
@@ -1046,8 +1137,15 @@ export async function scanPhotoWithFallback(inputFile) {
 
   // PASS 4: Camera Viewfinder Overlay & Yellow Bracket Suppression (IMG_4233.PNG)
   try {
-    renderBaseImage(paddedW, paddedH, pad, targetW, targetH);
-    const imgData4 = workCtx.getImageData(0, 0, paddedW, paddedH);
+    const canvas4 = document.createElement('canvas');
+    canvas4.width = paddedW;
+    canvas4.height = paddedH;
+    const ctx4 = canvas4.getContext('2d', { willReadFrequently: true });
+    ctx4.fillStyle = '#FFFFFF';
+    ctx4.fillRect(0, 0, paddedW, paddedH);
+    ctx4.drawImage(img, pad, pad, targetW, targetH);
+
+    const imgData4 = ctx4.getImageData(0, 0, paddedW, paddedH);
     const data4 = imgData4.data;
 
     for (let i = 0; i < data4.length; i += 4) {
@@ -1055,6 +1153,7 @@ export async function scanPhotoWithFallback(inputFile) {
       const g = data4[i + 1];
       const b = data4[i + 2];
 
+      // Detect yellow camera bracket overlay (High R, High G, Low B)
       if (r > 160 && g > 140 && b < 120) {
         data4[i]     = 255;
         data4[i + 1] = 255;
@@ -1062,21 +1161,26 @@ export async function scanPhotoWithFallback(inputFile) {
       }
     }
 
-    workCtx.putImageData(imgData4, 0, 0);
+    ctx4.putImageData(imgData4, 0, 0);
 
-    const res4 = await scanSourceWithDualEngine(workCanvas, 'Pass 4 (Yellow Viewfinder Overlay Suppression)');
-    if (res4) {
-      if (res4.isValid) { cleanupMemory(); return res4.text; }
-      if (!fallbackCandidate) fallbackCandidate = res4.text;
-    }
+    const text4 = await scanSourceWithDualEngine(canvas4, 'Pass 4 (Yellow Viewfinder Overlay Suppression)');
+    if (text4) { disposeCanvas(canvas4); return text4; }
+    disposeCanvas(canvas4);
   } catch (err4) {
     console.warn('[PhotoScan] Pass 4 error:', err4);
   }
 
-  // PASS 5: 32x32 Block Adaptive Local Thresholding Pass (QR Code Sign doubled.jpg)
+  // PASS 5: Adaptive Local Thresholding Pass (32x32 Block Binarization)
   try {
-    renderBaseImage(paddedW, paddedH, pad, targetW, targetH);
-    const imgData5 = workCtx.getImageData(0, 0, paddedW, paddedH);
+    const canvas5 = document.createElement('canvas');
+    canvas5.width = paddedW;
+    canvas5.height = paddedH;
+    const ctx5 = canvas5.getContext('2d', { willReadFrequently: true });
+    ctx5.fillStyle = '#FFFFFF';
+    ctx5.fillRect(0, 0, paddedW, paddedH);
+    ctx5.drawImage(img, pad, pad, targetW, targetH);
+
+    const imgData5 = ctx5.getImageData(0, 0, paddedW, paddedH);
     const data5 = imgData5.data;
     const width = paddedW;
     const height = paddedH;
@@ -1115,35 +1219,34 @@ export async function scanPhotoWithFallback(inputFile) {
       }
     }
 
-    workCtx.putImageData(imgData5, 0, 0);
+    ctx5.putImageData(imgData5, 0, 0);
 
-    const res5 = await scanSourceWithDualEngine(workCanvas, 'Pass 5 (32x32 Adaptive Local Thresholding)');
-    if (res5) {
-      if (res5.isValid) { cleanupMemory(); return res5.text; }
-      if (!fallbackCandidate) fallbackCandidate = res5.text;
-    }
+    const text5 = await scanSourceWithDualEngine(canvas5, 'Pass 5 (32x32 Adaptive Local Thresholding)');
+    if (text5) { disposeCanvas(canvas5); return text5; }
+    disposeCanvas(canvas5);
   } catch (err5) {
     console.warn('[PhotoScan] Pass 5 error:', err5);
   }
 
-  // PASS 6: Native High-DPI Sub-Region Auto-Crop Pass (IMG_4234.HEIC)
+  // PASS 6: Native High-DPI Sub-Region Auto-Crop Pass (1:1 Resolution Crop for 12MP/48MP Photos)
   try {
+    const cropCanvas = document.createElement('canvas');
     const cropW = Math.round(origW * 0.45);
     const cropH = Math.round(origH * 0.45);
     const cropX = Math.round((origW - cropW) / 2);
     const cropY = Math.round((origH - cropH) / 2);
 
-    workCanvas.width = cropW + pad * 2;
-    workCanvas.height = cropH + pad * 2;
-    workCtx.fillStyle = '#FFFFFF';
-    workCtx.fillRect(0, 0, workCanvas.width, workCanvas.height);
-    workCtx.drawImage(img, cropX, cropY, cropW, cropH, pad, pad, cropW, cropH);
+    cropCanvas.width = cropW + pad * 2;
+    cropCanvas.height = cropH + pad * 2;
+    const cropCtx = cropCanvas.getContext('2d', { willReadFrequently: true });
 
-    const res6 = await scanSourceWithDualEngine(workCanvas, 'Pass 6 (Native High-DPI Sub-Region Auto-Crop)');
-    if (res6) {
-      if (res6.isValid) { cleanupMemory(); return res6.text; }
-      if (!fallbackCandidate) fallbackCandidate = res6.text;
-    }
+    cropCtx.fillStyle = '#FFFFFF';
+    cropCtx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+    cropCtx.drawImage(img, cropX, cropY, cropW, cropH, pad, pad, cropW, cropH);
+
+    const text6 = await scanSourceWithDualEngine(cropCanvas, 'Pass 6 (Native High-DPI Sub-Region Auto-Crop)');
+    if (text6) { disposeCanvas(cropCanvas); return text6; }
+    disposeCanvas(cropCanvas);
   } catch (err6) {
     console.warn('[PhotoScan] Pass 6 error:', err6);
   }
@@ -1152,37 +1255,30 @@ export async function scanPhotoWithFallback(inputFile) {
   const angles = [90, 180, 270];
   for (const angle of angles) {
     try {
+      const rotCanvas = document.createElement('canvas');
       const is90or270 = angle === 90 || angle === 270;
       const rotTargetW = is90or270 ? targetH : targetW;
       const rotTargetH = is90or270 ? targetW : targetH;
       const rotPaddedW = rotTargetW + pad * 2;
       const rotPaddedH = rotTargetH + pad * 2;
 
-      workCanvas.width = rotPaddedW;
-      workCanvas.height = rotPaddedH;
-      workCtx.fillStyle = '#FFFFFF';
-      workCtx.fillRect(0, 0, rotPaddedW, rotPaddedH);
+      rotCanvas.width = rotPaddedW;
+      rotCanvas.height = rotPaddedH;
+      const rotCtx = rotCanvas.getContext('2d', { willReadFrequently: true });
 
-      workCtx.translate(rotPaddedW / 2, rotPaddedH / 2);
-      workCtx.rotate((angle * Math.PI) / 180);
-      workCtx.drawImage(img, -targetW / 2, -targetH / 2, targetW, targetH);
-      workCtx.setTransform(1, 0, 0, 1, 0, 0);
+      rotCtx.fillStyle = '#FFFFFF';
+      rotCtx.fillRect(0, 0, rotPaddedW, rotPaddedH);
 
-      const resRot = await scanSourceWithDualEngine(workCanvas, `Pass 7 (Rotation ${angle} deg)`);
-      if (resRot) {
-        if (resRot.isValid) { cleanupMemory(); return resRot.text; }
-        if (!fallbackCandidate) fallbackCandidate = resRot.text;
-      }
+      rotCtx.translate(rotPaddedW / 2, rotPaddedH / 2);
+      rotCtx.rotate((angle * Math.PI) / 180);
+      rotCtx.drawImage(img, -targetW / 2, -targetH / 2, targetW, targetH);
+
+      const textRot = await scanSourceWithDualEngine(rotCanvas, `Pass 7 (Rotation ${angle} deg)`);
+      if (textRot) { disposeCanvas(rotCanvas); return textRot; }
+      disposeCanvas(rotCanvas);
     } catch (errRot) {
       console.warn(`[PhotoScan] Pass 7 (Rotation ${angle} deg) error:`, errRot);
     }
-  }
-
-  cleanupMemory();
-
-  if (fallbackCandidate) {
-    console.warn('[PhotoScan] Multi-pass scan completed. No strictly valid eCLIPSE URL found, returning fallback candidate:', fallbackCandidate);
-    return fallbackCandidate;
   }
 
   console.warn('[PhotoScan] Multi-pass fallback scan completed. No QR code detected across all 7 passes.');
@@ -1220,10 +1316,11 @@ if (typeof window !== 'undefined') {
   window.updateCameraControlUI = updateCameraControlUI;
   window.scanPhotoWithFallback = scanPhotoWithFallback;
   window.ensureDecodableImageFile = ensureDecodableImageFile;
+  window.loadPhotoToCanvas = loadPhotoToCanvas;
   window.sanitizeScannedText = sanitizeScannedText;
-  window.isValidCaamUrl = isValidCaamUrl;
   window.handleClipboardPaste = handleClipboardPaste;
   
+  // Global safety fallbacks for view switching & dashboard overview
   if (typeof window.showDashboardOverview !== 'function') {
     window.showDashboardOverview = function() {
       if (typeof window.showView === 'function') {
