@@ -1,4 +1,4 @@
-// ./js/scanner.js (2911_R471) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (2911_R472) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -997,6 +997,61 @@ async function scanSourceWithTripleEngine(source, passName) {
   return '';
 }
 
+
+function cleanScannedUrl(rawText) {
+  if (!rawText || typeof rawText !== 'string') return '';
+  let cleaned = rawText.trim();
+  cleaned = cleaned.replace(/&amp;/gi, '&');
+  cleaned = cleaned.replace(/[\uFEFF\u200B\u200C\u200D\u0000-\u001F\u7F-\u009F]/g, '');
+  return cleaned.trim().replace(/^["'\s]+|["'\s]+$/g, '');
+}
+
+function isCandidateValidCaamUrl(urlStr) {
+  if (!urlStr || typeof urlStr !== 'string') return false;
+  let trimmed = urlStr.trim();
+  if (!trimmed) return false;
+
+  if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+    trimmed = "https://" + trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+
+    const isValidProtocol = parsed.protocol === "http:" || parsed.protocol === "https:";
+    const isCaamDomain = host.includes("caam.gov.my") || host.includes("eclipse.caam") || host === "eclipse.caam.gov.my";
+    const isValidEndpoint = path.endsWith("/elicensing/userprofileqr.do") || path.endsWith("/digitallicence/info.do");
+
+    if (!isValidProtocol || !isCaamDomain || !isValidEndpoint) return false;
+
+    const personId = parsed.searchParams.get("pid") || parsed.searchParams.get("personid") || parsed.searchParams.get("personId");
+    const key = parsed.searchParams.get("key");
+    const codekey = parsed.searchParams.get("codekey");
+
+    const isPersonIdValid = Boolean(personId && /^\d{10,}$/.test(personId.trim()));
+    const isKeyValid = Boolean(key && /^[a-fA-F0-9]{16,32}$/.test(key.trim()));
+    const isCodekeyValid = Boolean(codekey && /^\d{2}$/.test(codekey.trim()));
+
+    return isPersonIdValid && isKeyValid && isCodekeyValid;
+  } catch (e) {
+    return false;
+  }
+}
+
+export function isValidCaamUrl(urlStr) {
+  return isCandidateValidCaamUrl(urlStr);
+}
+
+function disposeCanvas(canvas) {
+  if (!canvas) return;
+  try {
+    canvas.width = 0;
+    canvas.height = 0;
+  } catch (e) {}
+}
+
 export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
   if (!inputFile) return null;
 
@@ -1127,7 +1182,7 @@ export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
 }
 
 /**
- * Multi-Pass Hybrid ZXing-WASM + R445 Fallback Photo Scanner Engine (R471)
+ * Multi-Pass Hybrid ZXing-WASM + R445 Fallback Photo Scanner Engine (R472)
  */
 export async function scanPhotoWithFallback(inputFile) {
   if (!inputFile) {
@@ -1135,7 +1190,7 @@ export async function scanPhotoWithFallback(inputFile) {
     return '';
   }
 
-  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R471) ---');
+  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R472) ---');
 
   // STEP 1: Ensure ZXing-WASM Engine is Loaded
   await ensureZXingWasmLoaded();
