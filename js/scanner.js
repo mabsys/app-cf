@@ -1,4 +1,4 @@
-// ./js/scanner.js (2911_R477) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (3011_R478) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -994,8 +994,8 @@ async function scanWithZXingWasm(source) {
         results = await zxing.readBarcodes(source, options);
       }
     } else if (source instanceof HTMLCanvasElement) {
-      const ctx = source.getContext('2d', { willReadFrequently: true });
-      if (ctx && source.width > 0 && source.height > 0) {
+      if (source.width > 0 && source.height > 0) {
+        const ctx = source.getContext('2d', { willReadFrequently: true });
         const imgData = ctx.getImageData(0, 0, source.width, source.height);
         if (typeof zxing.readBarcodesFromImageData === 'function') {
           results = await zxing.readBarcodesFromImageData(imgData, options);
@@ -1003,7 +1003,25 @@ async function scanWithZXingWasm(source) {
           results = await zxing.readBarcodes(imgData, options);
         }
       }
-    } else if (source instanceof HTMLImageElement || (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap)) {
+    } else if (source instanceof HTMLImageElement) {
+      const w = source.naturalWidth || source.width;
+      const h = source.naturalHeight || source.height;
+      if (w > 0 && h > 0) {
+        const tmpCanvas = document.createElement('canvas');
+        tmpCanvas.width = w;
+        tmpCanvas.height = h;
+        const tmpCtx = tmpCanvas.getContext('2d', { willReadFrequently: true });
+        tmpCtx.drawImage(source, 0, 0);
+        const imgData = tmpCtx.getImageData(0, 0, w, h);
+        if (typeof zxing.readBarcodesFromImageData === 'function') {
+          results = await zxing.readBarcodesFromImageData(imgData, options);
+        } else if (typeof zxing.readBarcodes === 'function') {
+          results = await zxing.readBarcodes(imgData, options);
+        }
+        tmpCanvas.width = 0;
+        tmpCanvas.height = 0;
+      }
+    } else if (typeof ImageBitmap !== 'undefined' && source instanceof ImageBitmap) {
       if (typeof zxing.readBarcodes === 'function') {
         results = await zxing.readBarcodes(source, options);
       }
@@ -1082,13 +1100,144 @@ async function scanSourceWithTripleEngine(source, passName) {
 /**
  * Multi-Pass Hybrid ZXing-WASM + R445 Fallback Photo Scanner Engine (R477)
  */
+
+export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
+  if (!inputFile) return null;
+
+  console.log(`[PhotoScan] Input file received: ${inputFile.name || 'unnamed'} (${inputFile.size || 0} bytes, type: ${inputFile.type || 'unknown'})`);
+
+  let file = inputFile;
+  try {
+    if (typeof ensureDecodableImageFile === 'function') {
+      file = await ensureDecodableImageFile(inputFile);
+    }
+  } catch (heicErr) {
+    console.warn('[PhotoScan] ensureDecodableImageFile warning:', heicErr);
+  }
+  if (!file) return null;
+
+  const img = await new Promise((resolve, reject) => {
+    let resolved = false;
+
+    const timeoutId = setTimeout(() => {
+      if (!resolved) {
+        resolved = true;
+        reject(new Error('Image load timed out after 5.0s'));
+      }
+    }, 5000);
+
+    const tempImg = new Image();
+    let objectUrl = null;
+
+    const cleanup = () => {
+      clearTimeout(timeoutId);
+      if (objectUrl) {
+        try { URL.revokeObjectURL(objectUrl); } catch (e) {}
+      }
+      tempImg.onload = null;
+      tempImg.onerror = null;
+    };
+
+    tempImg.onload = () => {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timeoutId);
+        resolve(tempImg);
+      }
+    };
+
+    tempImg.onerror = (err) => {
+      cleanup();
+      if (!resolved && typeof FileReader !== 'undefined') {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const fallbackImg = new Image();
+          fallbackImg.onload = () => {
+            if (!resolved) {
+              resolved = true;
+              resolve(fallbackImg);
+            }
+          };
+          fallbackImg.onerror = (readErr) => {
+            if (!resolved) {
+              resolved = true;
+              reject(readErr);
+            }
+          };
+          fallbackImg.src = e.target.result;
+        };
+        reader.onerror = (frErr) => {
+          if (!resolved) {
+            resolved = true;
+            reject(frErr);
+          }
+        };
+        reader.readAsDataURL(file);
+      } else if (!resolved) {
+        resolved = true;
+        reject(err);
+      }
+    };
+
+    try {
+      objectUrl = URL.createObjectURL(file);
+      tempImg.src = objectUrl;
+    } catch (urlErr) {
+      tempImg.onerror(urlErr);
+    }
+  });
+
+  const origW = img.naturalWidth || img.width || 640;
+  const origH = img.naturalHeight || img.height || 640;
+  const maxDim = Math.max(origW, origH);
+
+  let targetW = origW;
+  let targetH = origH;
+  if (maxDim > maxDimension) {
+    const scale = maxDimension / maxDim;
+    targetW = Math.round(origW * scale);
+    targetH = Math.round(origH * scale);
+  } else if (maxDim < 300 && maxDim > 0) {
+    const scale = 600 / maxDim;
+    targetW = Math.round(origW * scale);
+    targetH = Math.round(origH * scale);
+  }
+
+  const pad = Math.round(Math.max(targetW, targetH) * 0.15);
+  const paddedW = targetW + pad * 2;
+  const paddedH = targetH + pad * 2;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = paddedW;
+  canvas.height = paddedH;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, paddedW, paddedH);
+  ctx.drawImage(img, pad, pad, targetW, targetH);
+
+  console.log(`[PhotoScan] Base Canvas prepared: ${paddedW}x${paddedH} (Image scaled to ${targetW}x${targetH}, pad=${pad})`);
+
+  return {
+    canvas,
+    img,
+    origW,
+    origH,
+    targetW,
+    targetH,
+    paddedW,
+    paddedH,
+    pad
+  };
+}
+
+
 export async function scanPhotoWithFallback(inputFile) {
   if (!inputFile) {
     console.warn('[PhotoScan] Aborted: No input file provided.');
     return '';
   }
 
-  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R477) ---');
+  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R478) ---');
 
   // STEP 1: Ensure ZXing-WASM Engine is Loaded
   await ensureZXingWasmLoaded();
