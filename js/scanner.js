@@ -1,4 +1,4 @@
-// ./js/scanner.js (2911_R472) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (2811_R443) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -855,18 +855,40 @@ export async function ensureMobileSafeImageFile(inputFile, maxDimension = 1280) 
 /**
  * Dynamic Loader Helper for ZXing-WASM Engine
  */
+async function configureZXingWasmOverrides() {
+  if (typeof window === 'undefined') return;
+  const z = window.ZXingWASM || window.ZXingWasm || window.ZXing;
+  if (z && typeof z.setZXingModuleOverrides === 'function') {
+    try {
+      z.setZXingModuleOverrides({
+        locateFile: (filename) => {
+          if (filename && filename.endsWith('.wasm')) {
+            return 'js/vendor/' + filename;
+          }
+          return 'js/vendor/' + (filename || 'zxing_reader.wasm');
+        }
+      });
+    } catch (e) {}
+  }
+}
+
 async function ensureZXingWasmLoaded() {
   if (typeof window === 'undefined') return false;
-  if (window.ZXingWASM || window.ZXingWasm || window.ZXing) return true;
+  const existingGlobal = window.ZXingWASM || window.ZXingWasm || window.ZXing;
+  if (existingGlobal) {
+    configureZXingWasmOverrides();
+    return true;
+  }
 
   return new Promise((resolve) => {
-    const existing = document.querySelector('script[src*="zxing-wasm"]');
-    if (existing) {
+    const existingScript = document.querySelector('script[src*="zxing-wasm"]');
+    if (existingScript) {
       let count = 0;
       const interval = setInterval(() => {
         count++;
         if (window.ZXingWASM || window.ZXingWasm || window.ZXing) {
           clearInterval(interval);
+          configureZXingWasmOverrides();
           resolve(true);
         } else if (count > 25) {
           clearInterval(interval);
@@ -880,13 +902,17 @@ async function ensureZXingWasmLoaded() {
     script.src = 'js/vendor/zxing-wasm.js';
     script.onload = () => {
       console.log('[PhotoScan] Dynamic ZXing-WASM script loaded.');
+      configureZXingWasmOverrides();
       resolve(true);
     };
     script.onerror = () => {
       console.warn('[PhotoScan] Local js/vendor/zxing-wasm.js fetch skipped/failed, attempting CDN fallback...');
       const cdnScript = document.createElement('script');
       cdnScript.src = 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js';
-      cdnScript.onload = () => resolve(true);
+      cdnScript.onload = () => {
+        configureZXingWasmOverrides();
+        resolve(true);
+      };
       cdnScript.onerror = () => resolve(false);
       document.head.appendChild(cdnScript);
     };
@@ -902,8 +928,10 @@ async function scanWithZXingWasm(source) {
   const zxing = window.ZXingWASM || window.ZXingWasm || window.ZXing;
   if (!zxing) return '';
 
+  configureZXingWasmOverrides();
+
   const options = {
-    formats: ['QRCode', 'QR_CODE'],
+    formats: ['QRCode'],
     tryHarder: true,
     maxNumberOfSymbols: 1
   };
@@ -933,7 +961,12 @@ async function scanWithZXingWasm(source) {
     }
 
     if (results && results.length > 0) {
-      const rawText = results[0].text || results[0].rawValue || results[0].data || '';
+      let rawText = results[0].text || results[0].rawValue || results[0].data || '';
+      if (!rawText && results[0].bytes && results[0].bytes.length > 0) {
+        try {
+          rawText = new TextDecoder().decode(new Uint8Array(results[0].bytes));
+        } catch (e) {}
+      }
       const cleaned = cleanScannedUrl(rawText);
       if (cleaned && isCandidateValidCaamUrl(cleaned)) {
         return cleaned;
@@ -944,10 +977,6 @@ async function scanWithZXingWasm(source) {
   }
   return '';
 }
-
-/**
- * Triple-Engine Scanner Wrapper for HTMLCanvasElement / HTMLImageElement
- */
 async function scanSourceWithTripleEngine(source, passName) {
   if (!source) return '';
 
