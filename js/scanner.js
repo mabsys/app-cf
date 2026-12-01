@@ -1,4 +1,4 @@
-// ./js/scanner.js (2911_R474) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (3011_R476) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -861,16 +861,14 @@ async function configureZXingWasmOverrides() {
   if (z && typeof z.setZXingModuleOverrides === 'function') {
     try {
       z.setZXingModuleOverrides({
-        locateFile: (filename, scriptDir) => {
+        locateFile: (filename) => {
           if (filename && filename.endsWith('.wasm')) {
-            return './js/vendor/' + filename;
+            return 'js/vendor/' + filename;
           }
-          return (scriptDir || './js/vendor/') + (filename || 'zxing_reader.wasm');
+          return 'js/vendor/' + (filename || 'zxing_reader.wasm');
         }
       });
-    } catch (e) {
-      console.warn('[PhotoScan] setZXingModuleOverrides warning:', e);
-    }
+    } catch (e) {}
   }
 }
 
@@ -1083,7 +1081,7 @@ function disposeCanvas(canvas) {
   } catch (e) {}
 }
 
-export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
+export async function loadPhotoToCanvas(inputFile, maxDimension = 1000) {
   if (!inputFile) return null;
 
   console.log('[PhotoScan] Input file received: ' + (inputFile.name || 'unnamed') + ' (' + (inputFile.size || 0) + ' bytes, type: ' + (inputFile.type || 'unknown') + ')');
@@ -1213,7 +1211,7 @@ export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
 }
 
 /**
- * Multi-Pass Hybrid ZXing-WASM + R445 Fallback Photo Scanner Engine (R472)
+ * Multi-Pass Hybrid ZXing-WASM + R445 Fallback Photo Scanner Engine (R476)
  */
 export async function scanPhotoWithFallback(inputFile) {
   if (!inputFile) {
@@ -1221,7 +1219,7 @@ export async function scanPhotoWithFallback(inputFile) {
     return '';
   }
 
-  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R472) ---');
+  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R476) ---');
 
   // STEP 1: Ensure ZXing-WASM Engine is Loaded
   await ensureZXingWasmLoaded();
@@ -1243,7 +1241,7 @@ export async function scanPhotoWithFallback(inputFile) {
 
   let baseInfo = null;
   try {
-    baseInfo = await loadPhotoToCanvas(file, 1280);
+    baseInfo = await loadPhotoToCanvas(file, 1000);
   } catch (loadErr) {
     console.warn('[PhotoScan] Failed to load input photo to canvas:', loadErr);
     return '';
