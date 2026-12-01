@@ -1,4 +1,4 @@
-// ./js/scanner.js (0112_R482) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (0112_R483) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -662,7 +662,6 @@ function releaseWakeLock() {
 // HEIC / HEIF IN-MEMORY AUTO-CONVERSION HELPER
 // ============================================================================
 
-
 export async function ensureDecodableImageFile(file) {
   if (!file) return file;
   const fileName = (file.name || '').toLowerCase();
@@ -671,6 +670,7 @@ export async function ensureDecodableImageFile(file) {
 
   if (!isHeic) return file;
 
+  // Step 1: Test if current browser engine can natively load this HEIC file
   const canNativeLoad = await new Promise((resolve) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -702,6 +702,7 @@ export async function ensureDecodableImageFile(file) {
     document.head.appendChild(script);
   });
 
+  // Step 2: In-memory conversion using heic2any
   try {
     let converter = (typeof window !== 'undefined' && typeof window.heic2any === 'function') ? window.heic2any : null;
 
@@ -709,31 +710,151 @@ export async function ensureDecodableImageFile(file) {
       try {
         await loadScript('./js/vendor/heic2any.min.js');
       } catch (localErr) {
-        await loadScript('https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js');
+        try {
+          await loadScript('https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js');
+        } catch (cdnErr) {
+          console.warn('[Scanner] Unable to load heic2any from local vendor or CDN.');
+        }
       }
-      converter = (typeof window !== 'undefined' && typeof window.heic2any === 'function') ? window.heic2any : null;
+      if (typeof window !== 'undefined' && typeof window.heic2any === 'function') {
+        converter = window.heic2any;
+      }
     }
 
     if (typeof converter === 'function') {
-      const convertedBlob = await converter({
+      const convertedResult = await converter({
         blob: file,
         toType: 'image/jpeg',
         quality: 0.92
       });
-
-      const singleBlob = Array.isArray(convertedBlob) ? convertedBlob[0] : convertedBlob;
-      return new File([singleBlob], fileName.replace(/\.heic$|\.heif$/i, '.jpg'), { type: 'image/jpeg' });
+      const blob = Array.isArray(convertedResult) ? convertedResult[0] : convertedResult;
+      const targetName = file.name ? file.name.replace(/\.hei[cf]$/i, '.jpg') : 'converted_photo.jpg';
+      return new File([blob], targetName, { type: 'image/jpeg' });
     }
-  } catch (err) {
-    console.warn('[PhotoScan] heic2any conversion fallback failed:', err);
+  } catch (conversionErr) {
+    console.warn('[Scanner] HEIC auto-conversion failed:', conversionErr);
   }
 
   return file;
 }
 
 export async function ensureMobileSafeImageFile(inputFile, maxDimension = 1280) {
-  return inputFile;
+  if (!inputFile) return inputFile;
+
+  console.log(`[PhotoScan] Input file received: ${inputFile.name || 'unnamed'} (${inputFile.size || 0} bytes, type: ${inputFile.type || 'unknown'})`);
+
+  let file = inputFile;
+  try {
+    file = await ensureDecodableImageFile(inputFile);
+  } catch (heicErr) {
+    console.warn('[PhotoScan] ensureDecodableImageFile warning:', heicErr);
+  }
+  if (!file) return inputFile;
+
+  return new Promise((resolve) => {
+    let resolved = false;
+
+    const timeoutTimer = setTimeout(() => {
+      if (!resolved) {
+        resolved = true;
+        console.warn('[PhotoScan] ensureMobileSafeImageFile timed out after 3.5s, proceeding with file as-is.');
+        resolve(file);
+      }
+    }, 3500);
+
+    const safeResolve = (resultFile) => {
+      if (!resolved) {
+        resolved = true;
+        clearTimeout(timeoutTimer);
+        resolve(resultFile);
+      }
+    };
+
+    let url = null;
+    try {
+      url = URL.createObjectURL(file);
+    } catch (urlErr) {
+      console.warn('[PhotoScan] URL.createObjectURL failed:', urlErr);
+      safeResolve(file);
+      return;
+    }
+
+    const img = new Image();
+
+    const cleanup = () => {
+      if (url) {
+        try { URL.revokeObjectURL(url); } catch (e) {}
+      }
+      img.onload = null;
+      img.onerror = null;
+    };
+
+    img.onload = () => {
+      const origW = img.naturalWidth || img.width || 0;
+      const origH = img.naturalHeight || img.height || 0;
+      const maxDim = Math.max(origW, origH);
+
+      console.log(`[PhotoScan] Image loaded in memory: ${origW}x${origH} (maxDim=${maxDim})`);
+
+      if (maxDim <= 0 || maxDim <= maxDimension) {
+        cleanup();
+        safeResolve(file);
+        return;
+      }
+
+      const scale = maxDimension / maxDim;
+      const targetW = Math.round(origW * scale);
+      const targetH = Math.round(origH * scale);
+
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, targetW, targetH);
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+        canvas.toBlob((blob) => {
+          cleanup();
+          if (blob) {
+            const fileName = (file.name || 'photo').replace(/\.[^/.]+$/, '') + '_safedownscale.jpg';
+            const downscaledFile = new File([blob], fileName, { type: 'image/jpeg' });
+            console.log(`[PhotoScan] Successfully downscaled image to ${targetW}x${targetH} (${blob.size} bytes)`);
+            safeResolve(downscaledFile);
+          } else {
+            safeResolve(file);
+          }
+        }, 'image/jpeg', 0.92);
+      } catch (err) {
+        console.warn('[PhotoScan] Mobile downscaling canvas failed, using file:', err);
+        cleanup();
+        safeResolve(file);
+      }
+    };
+
+    img.onerror = (err) => {
+      console.warn('[PhotoScan] Image load failed during downscaling, using file:', err);
+      cleanup();
+      safeResolve(file);
+    };
+
+    img.src = url;
+  });
 }
+
+// ============================================================================
+// DUAL-ENGINE CANVAS DECODER & 7-PASS PHOTO SCAN PIPELINE
+// ============================================================================
+
+/**
+ * Safely loads any photo/image file into memory as a 2D HTML5 Canvas.
+ * Handles HEIC conversion, mobile safe downscaling (max 1280px), and +15% quiet zone padding.
+ */
+
+/**
+ * Dynamic Loader Helper for ZXing-WASM Engine
+ */
 
 function cleanScannedUrl(rawText) {
   if (!rawText || typeof rawText !== 'string') return '';
@@ -785,7 +906,8 @@ export function isValidCaamUrl(urlStr) {
   return isCandidateValidCaamUrl(urlStr);
 }
 
-function configureZXingWasmOverrides() {
+
+async function configureZXingWasmOverrides() {
   if (typeof window === 'undefined') return;
   const z = window.ZXingWASM || window.ZXingWasm || window.ZXing;
   if (z && typeof z.setZXingModuleOverrides === 'function') {
@@ -850,13 +972,16 @@ async function ensureZXingWasmLoaded() {
   });
 }
 
+/**
+ * JavaScript Otsu Binarization Helper for Blue Channel Contrast Optimization
+ */
 function applyOtsuBinarization(imgData) {
   if (!imgData || !imgData.data) return;
   const data = imgData.data;
   const histogram = new Int32Array(256);
   
   for (let i = 0; i < data.length; i += 4) {
-    histogram[data[i + 2]]++;
+    histogram[data[i + 2]]++; // Blue channel (index 2)
   }
   
   const total = data.length / 4;
@@ -896,6 +1021,9 @@ function applyOtsuBinarization(imgData) {
   }
 }
 
+/**
+ * ZXing-WASM Primary C++ WebAssembly Decoder Wrapper
+ */
 async function scanWithZXingWasm(source) {
   if (typeof window === 'undefined') return '';
   const zxing = window.ZXingWASM || window.ZXingWasm || window.ZXing;
@@ -969,6 +1097,9 @@ async function scanWithZXingWasm(source) {
   return '';
 }
 
+/**
+ * Triple-Engine Scanner Wrapper for HTMLCanvasElement / HTMLImageElement
+ */
 async function scanSourceWithTripleEngine(source, passName) {
   if (!source) return '';
 
@@ -1017,6 +1148,10 @@ async function scanSourceWithTripleEngine(source, passName) {
 
   return '';
 }
+
+/**
+ * Multi-Pass Hybrid ZXing-WASM + R445 Fallback Photo Scanner Engine (R477)
+ */
 
 export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
   if (!inputFile) return null;
@@ -1147,25 +1282,19 @@ export async function loadPhotoToCanvas(inputFile, maxDimension = 1280) {
   };
 }
 
+
 export async function scanPhotoWithFallback(inputFile) {
   if (!inputFile) {
     console.warn('[PhotoScan] Aborted: No input file provided.');
     return '';
   }
 
-  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R482) ---');
+  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R483) ---');
 
-  // STEP 1: Ensure ZXing-WASM Engine is Loaded (if available)
+  // STEP 1: Ensure ZXing-WASM Engine is Loaded
   await ensureZXingWasmLoaded();
 
-  // STEP 2: Direct Primary Raw File Scan via ZXing-WASM C++ Engine (0 Canvas Overhead)
-  const directWasm = await scanWithZXingWasm(inputFile);
-  if (directWasm && isCandidateValidCaamUrl(directWasm)) {
-    console.log('[PhotoScan] SUCCESS via Direct ZXing-WASM (Raw File Scan):', directWasm);
-    return directWasm;
-  }
-
-  // STEP 3: HEIC Pre-conversion & Base Canvas Loading
+  // STEP 2: HEIC Pre-conversion
   let file = inputFile;
   if (typeof ensureDecodableImageFile === 'function') {
     try {
@@ -1173,6 +1302,39 @@ export async function scanPhotoWithFallback(inputFile) {
     } catch (e) {}
   }
 
+  // STEP 3: PASS 1 - Direct Raw Full-Res Native Image Element Scan (0 Canvas Scaling Overhead)
+  try {
+    const rawImg = await new Promise((resolve, reject) => {
+      const tempImg = new Image();
+      let objectUrl = null;
+      tempImg.onload = () => {
+        if (objectUrl) try { URL.revokeObjectURL(objectUrl); } catch (e) {}
+        resolve(tempImg);
+      };
+      tempImg.onerror = (err) => {
+        if (objectUrl) try { URL.revokeObjectURL(objectUrl); } catch (e) {}
+        reject(err);
+      };
+      try {
+        objectUrl = URL.createObjectURL(file);
+        tempImg.src = objectUrl;
+      } catch (e) {
+        reject(e);
+      }
+    });
+
+    if (rawImg && (rawImg.naturalWidth || rawImg.width) > 0) {
+      console.log('[PhotoScan] Loaded Full Native Resolution Image:', (rawImg.naturalWidth || rawImg.width) + 'x' + (rawImg.naturalHeight || rawImg.height));
+      const p1Text = await scanSourceWithTripleEngine(rawImg, 'Pass 1 (Raw Full-Res Native Image)');
+      if (p1Text && isCandidateValidCaamUrl(p1Text)) {
+        return p1Text;
+      }
+    }
+  } catch (rawImgErr) {
+    console.warn('[PhotoScan] Pass 1 Raw Image Load warning:', rawImgErr);
+  }
+
+  // STEP 4: Base Canvas Preparation (1280px max dimension with +15% white margin padding)
   let baseInfo = null;
   try {
     baseInfo = await loadPhotoToCanvas(file, 1280);
@@ -1188,33 +1350,12 @@ export async function scanPhotoWithFallback(inputFile) {
 
   const { canvas: baseCanvas, img, origW, origH, targetW, targetH, paddedW, paddedH, pad } = baseInfo;
 
-  // PASS 1: Base Padded Canvas Scan
-  const text1 = await scanSourceWithTripleEngine(baseCanvas, 'Pass 1 (Base Padded Canvas)');
-  if (text1) {
+  // PASS 2: Base Padded 1280px Canvas Scan
+  const text2 = await scanSourceWithTripleEngine(baseCanvas, 'Pass 2 (Base Padded Canvas)');
+  if (text2) {
     disposeCanvas(baseCanvas);
-    return text1;
+    return text2;
   }
-
-  // PASS 2: Quiet Zone White Margin Border Pass (+25% Extra Padding)
-  try {
-    const extraPad = Math.round(Math.max(targetW, targetH) * 0.25);
-    const p2W = targetW + extraPad * 2;
-    const p2H = targetH + extraPad * 2;
-    const canvas2 = document.createElement('canvas');
-    canvas2.width = p2W;
-    canvas2.height = p2H;
-    const ctx2 = canvas2.getContext('2d', { willReadFrequently: true });
-    ctx2.fillStyle = '#FFFFFF';
-    ctx2.fillRect(0, 0, p2W, p2H);
-    ctx2.drawImage(img, extraPad, extraPad, targetW, targetH);
-
-    const text2 = await scanSourceWithTripleEngine(canvas2, 'Pass 2 (Quiet Zone Padding)');
-    disposeCanvas(canvas2);
-    if (text2) {
-      disposeCanvas(baseCanvas);
-      return text2;
-    }
-  } catch (err2) {}
 
   // PASS 3: Blue Channel Isolation Pass
   try {
@@ -1229,10 +1370,10 @@ export async function scanPhotoWithFallback(inputFile) {
     const imgData = blueCtx.getImageData(0, 0, paddedW, paddedH);
     const data = imgData.data;
     for (let i = 0; i < data.length; i += 4) {
-      const val = data[i + 2]; // Blue Channel
-      data[i]     = val;
-      data[i + 1] = val;
-      data[i + 2] = val;
+      const bVal = data[i + 2]; // Blue channel
+      data[i]     = bVal;
+      data[i + 1] = bVal;
+      data[i + 2] = bVal;
     }
     blueCtx.putImageData(imgData, 0, 0);
 
@@ -1244,7 +1385,7 @@ export async function scanPhotoWithFallback(inputFile) {
     }
   } catch (errBlue) {}
 
-  // PASS 4: Otsu Blue Binarization Pass
+  // PASS 4: Adaptive Otsu Binarized Blue Channel Pass (Pilot Card Contrast Optimization)
   try {
     const otsuCanvas = document.createElement('canvas');
     otsuCanvas.width = paddedW;
@@ -1259,45 +1400,71 @@ export async function scanPhotoWithFallback(inputFile) {
     otsuCtx.putImageData(imgData, 0, 0);
 
     const textOtsu = await scanSourceWithTripleEngine(otsuCanvas, 'Pass 4 (Otsu Blue Binarization)');
-    disposeCanvas(otsuCanvas);
     if (textOtsu) {
+      disposeCanvas(otsuCanvas);
       disposeCanvas(baseCanvas);
       return textOtsu;
     }
-  } catch (errOtsu) {}
 
-  // PASS 5: Canvas Rotation Passes (90, 180, 270 deg)
-  const angles = [90, 180, 270];
-  for (const angle of angles) {
+    // PASS 5: Quiet Zone White Margin Border Pass (+25% Extra Padding)
     try {
-      const rotCanvas = document.createElement('canvas');
-      const rad = (angle * Math.PI) / 180;
-      const is90or270 = angle === 90 || angle === 270;
+      const extraPad = Math.round(Math.max(targetW, targetH) * 0.25);
+      const p5W = targetW + extraPad * 2;
+      const p5H = targetH + extraPad * 2;
+      const canvas5 = document.createElement('canvas');
+      canvas5.width = p5W;
+      canvas5.height = p5H;
+      const ctx5 = canvas5.getContext('2d', { willReadFrequently: true });
+      ctx5.fillStyle = '#FFFFFF';
+      ctx5.fillRect(0, 0, p5W, p5H);
+      ctx5.drawImage(otsuCanvas, extraPad, extraPad, targetW, targetH);
 
-      rotCanvas.width = is90or270 ? paddedH : paddedW;
-      rotCanvas.height = is90or270 ? paddedW : paddedH;
-
-      const rotCtx = rotCanvas.getContext('2d', { willReadFrequently: true });
-      rotCtx.fillStyle = '#FFFFFF';
-      rotCtx.fillRect(0, 0, rotCanvas.width, rotCanvas.height);
-      rotCtx.translate(rotCanvas.width / 2, rotCanvas.height / 2);
-      rotCtx.rotate(rad);
-      rotCtx.drawImage(baseCanvas, -paddedW / 2, -paddedH / 2);
-
-      const textRot = await scanSourceWithTripleEngine(rotCanvas, 'Pass 5 (Rotation ' + angle + ' deg)');
-      disposeCanvas(rotCanvas);
-      if (textRot) {
+      const text5 = await scanSourceWithTripleEngine(canvas5, 'Pass 5 (Quiet Zone Padding)');
+      disposeCanvas(canvas5);
+      if (text5) {
+        disposeCanvas(otsuCanvas);
         disposeCanvas(baseCanvas);
-        return textRot;
+        return text5;
       }
-    } catch (errRot) {}
-  }
+    } catch (err5) {}
+
+    // PASS 6: Canvas Rotation Passes (90, 180, 270 deg)
+    const angles = [90, 180, 270];
+    for (const angle of angles) {
+      try {
+        const rotCanvas = document.createElement('canvas');
+        const rad = (angle * Math.PI) / 180;
+        const is90or270 = angle === 90 || angle === 270;
+
+        rotCanvas.width = is90or270 ? paddedH : paddedW;
+        rotCanvas.height = is90or270 ? paddedW : paddedH;
+
+        const rotCtx = rotCanvas.getContext('2d', { willReadFrequently: true });
+        rotCtx.fillStyle = '#FFFFFF';
+        rotCtx.fillRect(0, 0, rotCanvas.width, rotCanvas.height);
+        rotCtx.translate(rotCanvas.width / 2, rotCanvas.height / 2);
+        rotCtx.rotate(rad);
+        rotCtx.drawImage(otsuCanvas, -paddedW / 2, -paddedH / 2);
+
+        const textRot = await scanSourceWithTripleEngine(rotCanvas, 'Pass 6 (Rotation ' + angle + ' deg)');
+        disposeCanvas(rotCanvas);
+        if (textRot) {
+          disposeCanvas(otsuCanvas);
+          disposeCanvas(baseCanvas);
+          return textRot;
+        }
+      } catch (errRot) {}
+    }
+
+    disposeCanvas(otsuCanvas);
+  } catch (errOtsu) {}
 
   disposeCanvas(baseCanvas);
   console.warn('[PhotoScan] Multi-pass photo scan completed. No valid QR code detected across all passes.');
   return '';
 }
 
+// Monkey-patch window.QrScanner.scanImage to enable fallback passes automatically
 if (typeof window !== 'undefined' && window.QrScanner && !window.QrScanner._originalScanImage) {
   window.QrScanner._originalScanImage = window.QrScanner.scanImage;
   window.QrScanner.scanImage = async function(a, b, c, d, f, h) {
@@ -1306,7 +1473,9 @@ if (typeof window !== 'undefined' && window.QrScanner && !window.QrScanner._orig
     } catch (err) {
       if (a && (a instanceof File || a instanceof Blob || a instanceof HTMLImageElement || a instanceof HTMLCanvasElement)) {
         const fallbackText = await scanPhotoWithFallback(a);
-        if (fallbackText) return fallbackText;
+        if (fallbackText && fallbackText.trim()) {
+          return { data: fallbackText.trim() };
+        }
       }
       throw err;
     }
