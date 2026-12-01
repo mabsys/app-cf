@@ -1,4 +1,4 @@
-// ./js/scanner.js (0112_R483) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (0112_R484) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -907,20 +907,35 @@ export function isValidCaamUrl(urlStr) {
 }
 
 
-async function configureZXingWasmOverrides() {
+async /**
+ * Dynamic WASM Resolver & Overrides Configurator for ZXing-WASM Engine
+ */
+function getWasmBinaryAbsoluteUrl() {
+  if (typeof window === 'undefined') return 'js/vendor/zxing_reader.wasm';
+  try {
+    const loc = window.location;
+    const basePath = loc.pathname.substring(0, loc.pathname.lastIndexOf('/') + 1);
+    return new URL(basePath + 'js/vendor/zxing_reader.wasm', loc.origin).href;
+  } catch (e) {
+    return 'js/vendor/zxing_reader.wasm';
+  }
+}
+
+function configureZXingWasmOverrides() {
   if (typeof window === 'undefined') return;
   const z = window.ZXingWASM || window.ZXingWasm || window.ZXing;
   if (z && typeof z.setZXingModuleOverrides === 'function') {
     try {
+      const wasmUrl = getWasmBinaryAbsoluteUrl();
       z.setZXingModuleOverrides({
         locateFile: (filename) => {
-          if (filename && filename.endsWith('.wasm')) {
-            return 'js/vendor/' + filename;
-          }
-          return 'js/vendor/' + (filename || 'zxing_reader.wasm');
+          if (filename && filename.endsWith('.wasm')) return wasmUrl;
+          return wasmUrl;
         }
       });
-    } catch (e) {}
+    } catch (e) {
+      console.warn('[PhotoScan] setZXingModuleOverrides warning:', e);
+    }
   }
 }
 
@@ -933,39 +948,34 @@ async function ensureZXingWasmLoaded() {
   }
 
   return new Promise((resolve) => {
+    // If an existing script tag failed or is stuck, clean it up first
     const existingScript = document.querySelector('script[src*="zxing-wasm"]');
-    if (existingScript) {
-      let count = 0;
-      const interval = setInterval(() => {
-        count++;
-        if (window.ZXingWASM || window.ZXingWasm || window.ZXing) {
-          clearInterval(interval);
-          configureZXingWasmOverrides();
-          resolve(true);
-        } else if (count > 25) {
-          clearInterval(interval);
-          resolve(false);
-        }
-      }, 100);
-      return;
+    if (existingScript && !existingGlobal) {
+      console.warn('[PhotoScan] Cleaning up uninitialized zxing-wasm script tag...');
+      try { existingScript.remove(); } catch(e) {}
     }
 
+    console.log('[PhotoScan] Loading ZXing-WASM library from local vendor path...');
     const script = document.createElement('script');
     script.src = 'js/vendor/zxing-wasm.js';
     script.onload = () => {
-      console.log('[PhotoScan] Dynamic ZXing-WASM script loaded.');
+      console.log('[PhotoScan] Local js/vendor/zxing-wasm.js script loaded successfully.');
       configureZXingWasmOverrides();
-      resolve(true);
+      resolve(Boolean(window.ZXingWASM || window.ZXingWasm || window.ZXing));
     };
     script.onerror = () => {
-      console.warn('[PhotoScan] Local js/vendor/zxing-wasm.js fetch skipped/failed, attempting CDN fallback...');
+      console.warn('[PhotoScan] Local js/vendor/zxing-wasm.js failed to load. Injecting CDN fallback...');
       const cdnScript = document.createElement('script');
       cdnScript.src = 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js';
       cdnScript.onload = () => {
+        console.log('[PhotoScan] CDN zxing-wasm script loaded successfully.');
         configureZXingWasmOverrides();
-        resolve(true);
+        resolve(Boolean(window.ZXingWASM || window.ZXingWasm || window.ZXing));
       };
-      cdnScript.onerror = () => resolve(false);
+      cdnScript.onerror = (cdnErr) => {
+        console.error('[PhotoScan] All ZXing-WASM script loaders failed:', cdnErr);
+        resolve(false);
+      };
       document.head.appendChild(cdnScript);
     };
     document.head.appendChild(script);
@@ -973,61 +983,22 @@ async function ensureZXingWasmLoaded() {
 }
 
 /**
- * JavaScript Otsu Binarization Helper for Blue Channel Contrast Optimization
- */
-function applyOtsuBinarization(imgData) {
-  if (!imgData || !imgData.data) return;
-  const data = imgData.data;
-  const histogram = new Int32Array(256);
-  
-  for (let i = 0; i < data.length; i += 4) {
-    histogram[data[i + 2]]++; // Blue channel (index 2)
-  }
-  
-  const total = data.length / 4;
-  let sum = 0;
-  for (let t = 0; t < 256; t++) {
-    sum += t * histogram[t];
-  }
-  
-  let sumB = 0;
-  let wB = 0;
-  let wF = 0;
-  let varMax = 0;
-  let threshold = 128;
-  
-  for (let t = 0; t < 256; t++) {
-    wB += histogram[t];
-    if (wB === 0) continue;
-    wF = total - wB;
-    if (wF === 0) break;
-    
-    sumB += t * histogram[t];
-    const mB = sumB / wB;
-    const mF = (sum - sumB) / wF;
-    const varBetween = wB * wF * (mB - mF) * (mB - mF);
-    
-    if (varBetween > varMax) {
-      varMax = varBetween;
-      threshold = t;
-    }
-  }
-  
-  for (let i = 0; i < data.length; i += 4) {
-    const val = data[i + 2] > threshold ? 255 : 0;
-    data[i]     = val;
-    data[i + 1] = val;
-    data[i + 2] = val;
-  }
-}
-
-/**
  * ZXing-WASM Primary C++ WebAssembly Decoder Wrapper
  */
 async function scanWithZXingWasm(source) {
   if (typeof window === 'undefined') return '';
-  const zxing = window.ZXingWASM || window.ZXingWasm || window.ZXing;
-  if (!zxing) return '';
+  let zxing = window.ZXingWASM || window.ZXingWasm || window.ZXing;
+  
+  if (!zxing) {
+    console.warn('[PhotoScan] ZXing-WASM global object missing from window scope. Attempting re-load...');
+    await ensureZXingWasmLoaded();
+    zxing = window.ZXingWASM || window.ZXingWasm || window.ZXing;
+  }
+
+  if (!zxing) {
+    console.error('[PhotoScan] ZXing-WASM engine unavailable. Skipping WASM pass.');
+    return '';
+  }
 
   configureZXingWasmOverrides();
 
@@ -1040,6 +1011,7 @@ async function scanWithZXingWasm(source) {
   try {
     let results = null;
     if (source instanceof File || source instanceof Blob) {
+      console.log('[PhotoScan] Running ZXing-WASM directly on File/Blob container...');
       if (typeof zxing.readBarcodesFromImageFile === 'function') {
         results = await zxing.readBarcodesFromImageFile(source, options);
       } else if (typeof zxing.readBarcodes === 'function') {
@@ -1086,20 +1058,23 @@ async function scanWithZXingWasm(source) {
           rawText = new TextDecoder().decode(new Uint8Array(results[0].bytes));
         } catch (e) {}
       }
+      console.log('[PhotoScan] ZXing-WASM extracted raw barcode text:', rawText);
       const cleaned = cleanScannedUrl(rawText);
       if (cleaned && isCandidateValidCaamUrl(cleaned)) {
+        console.log('[PhotoScan] SUCCESS: Valid CAAM eCLIPSE URL decoded via ZXing-WASM:', cleaned);
         return cleaned;
+      } else {
+        console.warn('[PhotoScan] ZXing-WASM raw text failed CAAM URL validation:', rawText);
       }
+    } else {
+      console.log('[PhotoScan] ZXing-WASM returned 0 barcode results for source.');
     }
   } catch (err) {
-    console.warn('[PhotoScan] ZXing-WASM decode attempt:', err.message || err);
+    console.warn('[PhotoScan] ZXing-WASM decode attempt exception:', err.message || err);
   }
   return '';
 }
 
-/**
- * Triple-Engine Scanner Wrapper for HTMLCanvasElement / HTMLImageElement
- */
 async function scanSourceWithTripleEngine(source, passName) {
   if (!source) return '';
 
@@ -1289,7 +1264,7 @@ export async function scanPhotoWithFallback(inputFile) {
     return '';
   }
 
-  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R483) ---');
+  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R484) ---');
 
   // STEP 1: Ensure ZXing-WASM Engine is Loaded
   await ensureZXingWasmLoaded();
