@@ -1,4 +1,4 @@
-// ./js/scanner.js (0112_R484) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (0112_R485) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -907,7 +907,7 @@ export function isValidCaamUrl(urlStr) {
 }
 
 
-async /**
+/**
  * Dynamic WASM Resolver & Overrides Configurator for ZXing-WASM Engine
  */
 function getWasmBinaryAbsoluteUrl() {
@@ -1264,7 +1264,7 @@ export async function scanPhotoWithFallback(inputFile) {
     return '';
   }
 
-  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R484) ---');
+  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R485) ---');
 
   // STEP 1: Ensure ZXing-WASM Engine is Loaded
   await ensureZXingWasmLoaded();
