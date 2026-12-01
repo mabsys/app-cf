@@ -1,4 +1,4 @@
-// ./js/scanner.js (3011_R478) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (3011_R479) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -855,6 +855,58 @@ export async function ensureMobileSafeImageFile(inputFile, maxDimension = 1280) 
 /**
  * Dynamic Loader Helper for ZXing-WASM Engine
  */
+
+function cleanScannedUrl(rawText) {
+  if (!rawText || typeof rawText !== 'string') return '';
+  let cleaned = rawText.trim();
+  cleaned = cleaned.replace(/&amp;/gi, '&');
+  cleaned = cleaned.replace(/[\uFEFF\u200B\u200C\u200D\u0000-\u001F\u7F-\u009F]/g, '');
+  return cleaned.trim().replace(/^["'\s]+|["'\s]+$/g, '');
+}
+
+function disposeCanvas(canvas) {
+  if (!canvas) return;
+  try {
+    canvas.width = 0;
+    canvas.height = 0;
+  } catch (e) {}
+}
+
+function isCandidateValidCaamUrl(urlStr) {
+  if (!urlStr || typeof urlStr !== 'string') return false;
+  let trimmed = cleanScannedUrl(urlStr);
+  if (!trimmed) return false;
+  if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
+    trimmed = "https://" + trimmed;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    const path = parsed.pathname.toLowerCase();
+
+    const isValidProtocol = parsed.protocol === "http:" || parsed.protocol === "https:";
+    const isCaamDomain = host.includes("caam.gov.my") || host.includes("eclipse.caam") || host === "eclipse.caam.gov.my";
+    const isValidEndpoint = path.endsWith("/elicensing/userprofileqr.do") || path.endsWith("/digitallicence/info.do") || path.includes("info.do") || path.includes("userprofileqr.do");
+
+    if (!isValidProtocol || !isCaamDomain || !isValidEndpoint) return false;
+
+    const personId = parsed.searchParams.get("pid") || parsed.searchParams.get("personid") || parsed.searchParams.get("personId");
+    const key = parsed.searchParams.get("key");
+
+    const isPersonIdValid = Boolean(personId && /^\d{10,}$/.test(personId.trim()));
+    const isKeyValid = Boolean(key && /^[a-fA-F0-9]{16,32}$/.test(key.trim()));
+
+    return isPersonIdValid && isKeyValid;
+  } catch (e) {
+    return false;
+  }
+}
+
+export function isValidCaamUrl(urlStr) {
+  return isCandidateValidCaamUrl(urlStr);
+}
+
+
 async function configureZXingWasmOverrides() {
   if (typeof window === 'undefined') return;
   const z = window.ZXingWASM || window.ZXingWasm || window.ZXing;
@@ -1237,7 +1289,7 @@ export async function scanPhotoWithFallback(inputFile) {
     return '';
   }
 
-  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R478) ---');
+  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R479) ---');
 
   // STEP 1: Ensure ZXing-WASM Engine is Loaded
   await ensureZXingWasmLoaded();
