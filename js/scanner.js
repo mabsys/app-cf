@@ -1,4 +1,4 @@
-// ./js/scanner.js (0112_R485) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (0112_R486) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -861,7 +861,11 @@ function cleanScannedUrl(rawText) {
   let cleaned = rawText.trim();
   cleaned = cleaned.replace(/&amp;/gi, '&');
   cleaned = cleaned.replace(/[\uFEFF\u200B\u200C\u200D\u0000-\u001F\u7F-\u009F]/g, '');
-  return cleaned.trim().replace(/^["'\s]+|["'\s]+$/g, '');
+  cleaned = cleaned.trim().replace(/^["'\s]+|["'\s]+$/g, '');
+  if (cleaned.includes('&amp;')) {
+    cleaned = cleaned.split('&amp;').join('&');
+  }
+  return cleaned;
 }
 
 function disposeCanvas(canvas) {
@@ -890,11 +894,14 @@ function isCandidateValidCaamUrl(urlStr) {
 
     if (!isValidProtocol || !isCaamDomain || !isValidEndpoint) return false;
 
-    const personId = parsed.searchParams.get("pid") || parsed.searchParams.get("personid") || parsed.searchParams.get("personId");
-    const key = parsed.searchParams.get("key");
+    let personId = parsed.searchParams.get("pid") || parsed.searchParams.get("personid") || parsed.searchParams.get("personId") || parsed.searchParams.get("amp;pid");
+    let key = parsed.searchParams.get("key") || parsed.searchParams.get("amp;key");
 
-    const isPersonIdValid = Boolean(personId && /^\d{10,}$/.test(personId.trim()));
-    const isKeyValid = Boolean(key && /^[a-fA-F0-9]{16,32}$/.test(key.trim()));
+    if (personId) personId = personId.replace(/^amp;/i, '').trim();
+    if (key) key = key.replace(/^amp;/i, '').trim();
+
+    const isPersonIdValid = Boolean(personId && /^\d{10,}$/.test(personId));
+    const isKeyValid = Boolean(key && /^[a-fA-F0-9]{16,32}$/.test(key));
 
     return isPersonIdValid && isKeyValid;
   } catch (e) {
@@ -1264,7 +1271,7 @@ export async function scanPhotoWithFallback(inputFile) {
     return '';
   }
 
-  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R485) ---');
+  console.log('[PhotoScan] --- STARTING MULTI-PASS PHOTO SCAN (R486) ---');
 
   // STEP 1: Ensure ZXing-WASM Engine is Loaded
   await ensureZXingWasmLoaded();
