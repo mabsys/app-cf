@@ -1,10 +1,11 @@
-// ./js/ui.js (2311_R449) - View Switching & UI Management
+// ./js/ui.js (0112_R452) - View Switching & UI Management
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
 import { animateTabBounce, animateTabContentEntrance, animateMenuDrawer, animateMenuStagger, animateProfileAccordion, animateEasterEggModal } from './animations.js';
 
-import { setTopBanner, showToast } from './notifications.js';
+import { setTopBanner, showToast, renderNoticeCard, showConfirmDialog } from './notifications.js';
+import { parseAttestationText } from './parser.js';
 import { initToolsModule, runToolCalculation, setToolsTab, getToolsState, getSectorCount, setSectorCount } from './tools.js';
 import { stopScanner, switchScanHubTab } from './scanner.js';
 import { renderHistoryList, getThresholdDays, getHistoryLimit, getFreshnessLimit, setFreshnessLimit, hasProfileData, getProfileData, getAttestationData } from './storage.js';
@@ -744,12 +745,13 @@ export function showView(viewId, defaultTab = null) {
     }
   }
 
-  if (viewId === "dashboard-view") {
+  if (viewId === "dashboard-view" || viewId === "result-view") {
     let savedTab = localStorage.getItem("certifly_active_tab") || "overview";
     if (typeof hasProfileData === "function" && !hasProfileData()) {
       savedTab = "overview";
     }
     switchResultTab(savedTab);
+    checkAttestationFreshnessGlobal();
   }
 
   updateActiveDockState(viewId);
@@ -896,19 +898,6 @@ export function openProfileMenu(targetSectionKey) {
       }, 200);
     }
   }, 150);
-}
-
-if (typeof window !== 'undefined') {
-  window.showView = showView;
-  window.showScannerView = showScannerView;
-  window.switchResultTab = switchResultTab;
-  window.openMenu = openMenu;
-  window.closeMenu = closeMenu;
-  window.openProfileMenu = openProfileMenu;
-  window.applyThemeMode = applyThemeMode;
-  window.applyTextSize = applyTextSize;
-  window.animateAccordionResize = animateAccordionResize;
-  window.toggleProfileAccordionSection = toggleProfileAccordionSection;
 }
 
 // Phase 3 Tools Controller
@@ -1246,15 +1235,6 @@ export function initToolsViewUI() {
   switchToolCategory('qualifications');
 }
 
-if (typeof window !== 'undefined') {
-  window.initSubTabDragScroll = initSubTabDragScroll;
-  window.initToolsViewUI = initToolsViewUI;
-  window.switchToolCategory = switchToolCategory;
-  window.switchActiveTool = switchActiveTool;
-  window.dispatchActiveToolCalculation = dispatchActiveToolCalculation;
-  window.switchTier1 = switchToolCategory;
-  window.switchSubTab = switchActiveTool;
-}
 /// Auto-realign sliding tab indicators on window resize
 if (typeof window !== 'undefined') {
   window.addEventListener('resize', () => {
@@ -1326,4 +1306,90 @@ export function animateAccordionResize(target) {
   if (typeof window.CertiFlyAnimations?.animateAccordionResize === 'function') {
     window.CertiFlyAnimations.animateAccordionResize(target);
   }
+}
+
+
+
+/**
+ * Global Attestation Freshness Evaluator
+ * Dynamically evaluates stored MAB attestation PDF freshness relative to current Date().
+ * Mounts in-view notice cards and triggers a one-time session confirmation modal if stale/void.
+ */
+export function checkAttestationFreshnessGlobal() {
+  const profile = typeof getProfileData === "function" ? getProfileData() : null;
+  const rawAttestationText = profile?.cachedMabText || profile?.attestationText || profile?.cachedMabResults?.rawText || "";
+
+  if (!rawAttestationText) return;
+
+  const freshnessLimit = typeof getFreshnessLimit === "function" ? getFreshnessLimit() : 30;
+  const threshold = typeof getThresholdDays === "function" ? getThresholdDays() : 30;
+
+  let mabResults = null;
+  try {
+    if (typeof parseAttestationText === "function") {
+      mabResults = parseAttestationText(rawAttestationText, freshnessLimit, threshold);
+    }
+  } catch (e) {
+    console.warn("[Freshness] Parse error during global check:", e);
+  }
+
+  if (mabResults && mabResults.isVoid) {
+    const voidMsg = mabResults.voidReason || 
+      `Attestation PDF published on ${mabResults.publishedDateText || 'unknown date'} is older than ${freshnessLimit} days or has lapsed qualifications.`;
+
+    // 1. Inject Notice Cards into Overview and MAB Tab Containers if present
+    const targetContainers = ["tab-overview-content", "tab-mab-content"];
+    targetContainers.forEach(containerId => {
+      const elem = document.getElementById(containerId);
+      if (elem) {
+        renderNoticeCard(containerId, {
+          id: "mab-void-notice-global",
+          title: "MAB ATTESTATION VOID / STALE",
+          message: `${voidMsg}<br/><button onclick="if(typeof openProfileMenu==='function'){openProfileMenu('docs');}else{if(typeof openMenu==='function')openMenu();}" type="button" class="mt-2.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[10px] uppercase py-2 px-3.5 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg><span>Upload New Attestation PDF</span></button>`,
+          type: "danger",
+          dismissible: false
+        });
+      }
+    });
+
+    // 2. Trigger One-Time Session Confirmation Modal Prompt
+    if (!sessionStorage.getItem("mab_void_modal_prompted")) {
+      sessionStorage.setItem("mab_void_modal_prompted", "true");
+      setTimeout(async () => {
+        if (typeof showConfirmDialog === "function") {
+          const confirmed = await showConfirmDialog({
+            title: "MAB Attestation VOID / Stale",
+            message: `Your stored MAB attestation PDF has expired (>${freshnessLimit} days) or has lapsed qualifications. Would you like to upload a new monthly PDF now?`,
+            confirmText: "Upload New PDF",
+            cancelText: "Dismiss",
+            type: "danger"
+          });
+          if (confirmed && typeof window.openProfileMenu === "function") {
+            window.openProfileMenu('docs');
+          }
+        }
+      }, 500);
+    }
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.showView = showView;
+  window.showScannerView = showScannerView;
+  window.switchResultTab = switchResultTab;
+  window.openMenu = openMenu;
+  window.closeMenu = closeMenu;
+  window.openProfileMenu = openProfileMenu;
+  window.applyThemeMode = applyThemeMode;
+  window.applyTextSize = applyTextSize;
+  window.animateAccordionResize = animateAccordionResize;
+  window.toggleProfileAccordionSection = toggleProfileAccordionSection;
+  window.initSubTabDragScroll = initSubTabDragScroll;
+  window.initToolsViewUI = initToolsViewUI;
+  window.switchToolCategory = switchToolCategory;
+  window.switchActiveTool = switchActiveTool;
+  window.dispatchActiveToolCalculation = dispatchActiveToolCalculation;
+  window.switchTier1 = switchToolCategory;
+  window.switchSubTab = switchActiveTool;
+  window.checkAttestationFreshnessGlobal = checkAttestationFreshnessGlobal;
 }
