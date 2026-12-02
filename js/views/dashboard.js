@@ -1,4 +1,4 @@
-// ./js/views/dashboard.js (1911_R107) - CertiFly Dashboard Engine & Overview Controller
+// ./js/views/dashboard.js (0112_R108) - CertiFly Dashboard Engine & Overview Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -6,7 +6,7 @@ import { openPdfViewerModal } from '../modals/pdfViewerModal.js';
 import { showAlertModal, showToast, showConfirmDialog, renderNoticeCard } from '../notifications.js';
 import { animateOverviewDashboard, animateOverviewEntrance } from '../animations.js';
 import { getProfileData, getAttestationData, getQualificationSlipData, getAttestationPdf, getQualificationSlipPdf, getFreshnessLimit, getThresholdDays } from '../storage.js';
-import { showView, showLoading, openProfileMenu } from '../ui.js';
+import { showView, showLoading, openProfileMenu, checkAttestationFreshnessGlobal } from '../ui.js';
 import { getSelectedAttestationFile, getSelectedQsFile, getSelectedQsParsed } from './profile.js';
 
 export function isSupervisoryQual(name) {
@@ -1136,44 +1136,49 @@ ${badgeHtml}
     const voidBox = getDashEl("mab-void-warning-box");
     if (voidBox) voidBox.classList.add("hidden");
 
-    if (mabResults.isVoid) {
-      const freshnessLimit = typeof getFreshnessLimit === 'function' ? getFreshnessLimit() : 30;
-      const voidMsg = mabResults.voidReason || `Attestation PDF is older than ${freshnessLimit} days or a qualification has lapsed.`;
+    //if (mabResults.isVoid) {
+    //  const freshnessLimit = typeof getFreshnessLimit === 'function' ? getFreshnessLimit() : 30;
+    //  const voidMsg = mabResults.voidReason || `Attestation PDF is older than ${freshnessLimit} days or a qualification has lapsed.`;
 
-      renderNoticeCard("tab-mab-content", {
-        id: "mab-void-notice",
-        title: "MAB ATTESTATION VOID / STALE",
-        message: `${voidMsg}<br/><button onclick="if(typeof openProfileMenu==='function'){openProfileMenu('docs');}else{openMenu();setTimeout(()=>{const nav=document.querySelector('[data-target=pane-profile]');if(nav)nav.click();},150);}" type="button" class="mt-2.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[10px] uppercase py-2 px-3.5 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg><span>Upload New Attestation PDF</span></button>`,
-        type: "danger",
-        dismissible: false
-      });
+    //  renderNoticeCard("tab-mab-content", {
+    //    id: "mab-void-notice",
+    //    title: "MAB ATTESTATION VOID / STALE",
+    //    message: `${voidMsg}<br/><button onclick="if(typeof openProfileMenu==='function'){openProfileMenu('docs');}else{openMenu();setTimeout(()=>{const nav=document.querySelector('[data-target=pane-profile]');if(nav)nav.click();},150);}" type="button" class="mt-2.5 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-[10px] uppercase py-2 px-3.5 rounded-xl transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"><svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg><span>Upload New Attestation PDF</span></button>`,
+    //    type: "danger",
+    //    dismissible: false
+    //  });
 
-      if (!sessionStorage.getItem("mab_void_modal_prompted")) {
-        sessionStorage.setItem("mab_void_modal_prompted", "true");
-        setTimeout(async () => {
-          const confirmed = await showConfirmDialog({
-            title: "MAB Attestation VOID / Stale",
-            message: `Your MAB attestation PDF has expired (>${freshnessLimit} days) or has lapsed qualifications. Would you like to upload a new monthly PDF in Credentials now?`,
-            confirmText: "Upload New PDF",
-            cancelText: "Dismiss",
-            type: "danger"
-          });
-          if (confirmed) {
-            if (typeof openProfileMenu === "function") {
-              openProfileMenu('docs');
-            } else if (typeof openMenu === "function") {
-              openMenu();
-              setTimeout(() => {
-                const nav = document.querySelector('[data-target="pane-profile"]');
-                if (nav) nav.click();
-              }, 150);
-            }
-          }
-        }, 200);
-      }
-    } else {
-      const existingNotice = document.getElementById("mab-void-notice");
-      if (existingNotice) existingNotice.remove();
+    //  if (!sessionStorage.getItem("mab_void_modal_prompted")) {
+    //    sessionStorage.setItem("mab_void_modal_prompted", "true");
+    //    setTimeout(async () => {
+    //      const confirmed = await showConfirmDialog({
+    //        title: "MAB Attestation VOID / Stale",
+    //        message: `Your MAB attestation PDF has expired (>${freshnessLimit} days) or has lapsed qualifications. Would you like to upload a new monthly PDF in Credentials now?`,
+    //        confirmText: "Upload New PDF",
+    //        cancelText: "Dismiss",
+    //        type: "danger"
+    //      });
+    //      if (confirmed) {
+    //        if (typeof openProfileMenu === "function") {
+    //          openProfileMenu('docs');
+    //        } else if (typeof openMenu === "function") {
+    //          openMenu();
+    //          setTimeout(() => {
+    //            const nav = document.querySelector('[data-target="pane-profile"]');
+    //            if (nav) nav.click();
+    //          }, 150);
+    //        }
+    //      }
+    //    }, 200);
+    //  }
+    //} else {
+    //  const existingNotice = document.getElementById("mab-void-notice");
+    //  if (existingNotice) existingNotice.remove();
+    //}
+
+    // Delegate notice card &amp; session modal prompting to the global evaluator 
+    if (typeof checkAttestationFreshnessGlobal === 'function') { 
+      checkAttestationFreshnessGlobal(); 
     }
 
     const mabPilot = getDashEl("mab-pilot-name");
