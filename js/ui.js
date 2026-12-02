@@ -1,4 +1,4 @@
-// ./js/ui.js (0112_R452) - View Switching & UI Management
+// ./js/ui.js (0112_R453) - View Switching & UI Management
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -1317,25 +1317,35 @@ export function animateAccordionResize(target) {
  */
 export function checkAttestationFreshnessGlobal() {
   const profile = typeof getProfileData === "function" ? getProfileData() : null;
-  const rawAttestationText = profile?.cachedMabText || profile?.attestationText || profile?.cachedMabResults?.rawText || "";
-
-  if (!rawAttestationText) return;
-
+  let rawAttestationText = (typeof getSelectedAttestationText === "function") ? getSelectedAttestationText() : "";
+  
   const freshnessLimit = typeof getFreshnessLimit === "function" ? getFreshnessLimit() : 30;
   const threshold = typeof getThresholdDays === "function" ? getThresholdDays() : 30;
 
   let mabResults = null;
-  try {
-    if (typeof parseAttestationText === "function") {
+
+  if (rawAttestationText && typeof parseAttestationText === "function") {
+    try {
       mabResults = parseAttestationText(rawAttestationText, freshnessLimit, threshold);
+    } catch (e) {
+      console.warn("[Freshness] Parse error during global check:", e);
     }
-  } catch (e) {
-    console.warn("[Freshness] Parse error during global check:", e);
   }
 
-  if (mabResults && mabResults.isVoid) {
+  if (!mabResults) {
+    mabResults = (typeof getAttestationData === "function" ? getAttestationData() : null) || profile?.cachedMabResults || null;
+  }
+
+  if (!mabResults) return;
+
+  const ageInDays = mabResults.ageInDays !== undefined ? mabResults.ageInDays : 0;
+  const isStale = ageInDays > freshnessLimit;
+  const isVoid = isStale || mabResults.isVoid || (mabResults.lineCheck && mabResults.lineCheck.status === "EXPIRED");
+
+  if (isVoid) {
+    const pubDate = mabResults.publishedDateStr || mabResults.publishedDateText || 'unknown date';
     const voidMsg = mabResults.voidReason || 
-      `Attestation PDF published on ${mabResults.publishedDateText || 'unknown date'} is older than ${freshnessLimit} days or has lapsed qualifications.`;
+      `Attestation PDF published on ${pubDate} is older than ${freshnessLimit} days or has lapsed qualifications.`;
 
     // 1. Inject Notice Cards into Overview and MAB Tab Containers if present
     const targetContainers = ["tab-overview-content", "tab-mab-content"];
@@ -1370,6 +1380,9 @@ export function checkAttestationFreshnessGlobal() {
         }
       }, 500);
     }
+  } else {
+    const existingNotice = document.getElementById("mab-void-notice-global");
+    if (existingNotice) existingNotice.remove();
   }
 }
 
