@@ -1,10 +1,12 @@
-// ./js/scanner.js (0112_R487) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (0112_R488) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
 import { showToast } from './notifications.js';
 import { getProfileData, getScanHistory } from './storage.js';
 import { animateTabBounce, animateTabContentEntrance } from './animations.js';
+import { startLiveZxingScanner, stopLiveZxingScanner } from './vendor/liveZxingEngine.js';
+
 
 // Global Canvas 2D Readback Optimization Patch
 if (typeof HTMLCanvasElement !== 'undefined' && !HTMLCanvasElement.prototype._willReadFrequentlyPatched) {
@@ -304,6 +306,12 @@ export function startScanner(onDecodeCallback, onErrorCallback, customVideoElemI
             }
           }
 
+          // Launch interleaved background ZXing-WASM live frame harvester (~6.6 FPS)
+          startLiveZxingScanner(videoElem, (zxingCleanedUrl) => {
+            if (currentSession !== scannerSessionId) return;
+            handleQrSuccess(zxingCleanedUrl);
+          });
+
           const torchBtn = document.getElementById("torch-toggle-btn");
           if (torchBtn) {
             const caps = (track && typeof track.getCapabilities === 'function') ? track.getCapabilities() : null;
@@ -333,6 +341,9 @@ export function startScanner(onDecodeCallback, onErrorCallback, customVideoElemI
 
 export function stopScanner() {
   scannerSessionId++;
+
+  // Stop background live ZXing-WASM frame harvester & free canvas memory
+  stopLiveZxingScanner();
 
   const videoElem = document.getElementById("qr-video");
   if (videoElem) {
