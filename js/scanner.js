@@ -1,4 +1,4 @@
-// ./js/scanner.js (0112_R488) - 3-Tab Pilot Scan Hub Hardware & UI Controller
+// ./js/scanner.js (0112_R489) - 3-Tab Pilot Scan Hub Hardware & UI Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -867,7 +867,7 @@ export async function ensureMobileSafeImageFile(inputFile, maxDimension = 1280) 
  * Dynamic Loader Helper for ZXing-WASM Engine
  */
 
-function cleanScannedUrl(rawText) {
+export function cleanScannedUrl(rawText) {
   if (!rawText || typeof rawText !== 'string') return '';
   let cleaned = rawText.trim();
   cleaned = cleaned.replace(/&amp;/gi, '&');
@@ -883,7 +883,7 @@ function disposeCanvas(canvas) {
   } catch (e) {}
 }
 
-function isCandidateValidCaamUrl(urlStr) {
+export function isCandidateValidCaamUrl(urlStr) {
   if (!urlStr || typeof urlStr !== 'string') return false;
   let trimmed = cleanScannedUrl(urlStr);
   if (!trimmed) return false;
