@@ -1,8 +1,7 @@
-// ./main.js (2311_R442) - CertiFly Application Shell & Orchestrator
+// ./main.js (0112_R444) - CertiFly Application Shell & Orchestrator
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
-import { initPdfViewerModal, openPdfViewerModal, closePdfViewerModal } from './js/modals/pdfViewerModal.js';
 import { showToast, setTopBanner, renderNoticeCard, showAlertModal, showConfirmDialog } from './js/notifications.js';
 import { animateOverviewDashboard, animateOverviewEntrance, animateBottomBanner } from './js/animations.js';
 import { initToolsModule } from './js/tools.js';
@@ -11,14 +10,14 @@ import { parseLicenseDOM } from './js/caamParser.js';
 import { parseAttestationText, validateAttestationContent, parseQualificationSlipText, validateQualificationSlipContent } from './js/parser.js';
 import { saveToHistory, renderHistoryList, getScanHistory, getProfileData, saveProfileData, clearProfileData, clearHistory, getThresholdDays, setThresholdDays, getHistoryLimit, setHistoryLimit, getFreshnessLimit, setFreshnessLimit, hasProfileData, getAttestationPdf, setAttestationPdf, removeAttestationPdf, getAttestationData, setAttestationData, clearAttestationData, getQualificationSlipPdf, setQualificationSlipPdf, removeQualificationSlipPdf, getQualificationSlipData, setQualificationSlipData, clearQualificationSlipData, getThemeMode, setThemeMode, getTextSize, setTextSize, clearAllAppData } from './js/storage.js';
 import { startScanner, stopScanner, switchScanHubTab, renderRecentPilotsList, cycleCameraLens, toggleTorch, handleClipboardPaste, scanPhotoWithFallback, ensureDecodableImageFile } from './js/scanner.js';
-import { updateNetworkStatus, showScannerView, showLoading, showError, showView, initNavigationBars, closeMenu, applyThemeMode, applyTextSize, updateThresholdPills, updateHistoryLimitPills, updateFreshnessLimitPills, switchResultTab, openProfileMenu, openMenu, initToolsViewUI, dispatchActiveToolCalculation, switchActiveTool, toggleProfileAccordionSection } from './js/ui.js';
+import { updateNetworkStatus, showScannerView, showLoading, showError, showView, initNavigationBars, closeMenu, applyThemeMode, applyTextSize, updateThresholdPills, updateHistoryLimitPills, updateFreshnessLimitPills, switchResultTab, openProfileMenu, openMenu, initToolsViewUI, dispatchActiveToolCalculation, switchActiveTool, toggleProfileAccordionSection, checkAttestationFreshnessGlobal } from './js/ui.js';
 import { initFestiveEngine, setFestiveEnabled } from './js/festiveEngine.js';
 import { renderResults, setupResultViewScrollBanner, setLastScannedUrl, getLastScannedUrl } from './js/views/results.js';
 import { initProfileUI, resetProfileQrMode, updateSaveProfileButtonLabel, renderMyQrPass, handleProfileQrScanned, processAndCacheProfileData, getSelectedAttestationFile, getSelectedAttestationText, extractTextFromPdfFile, isValidCaamUrl, applyUrlInputValidationStyle } from './js/views/profile.js';
 import { renderDashboardView, renderDashboardResults, saveDashboardTemplates, startWelcomeTextAnimation } from './js/views/dashboard.js';
 import { updateHistoryCounts, updateHistoryPillUI, updateBulkActionBarUI, initHistoryManageModeControls, setupHistorySwipeListeners, customRenderHistoryList, setupReverifyOnlineButton, setupPinCardButton, initHistorySearchAndFilters, toggleHistoryLimitQuickPicker } from './js/views/history.js';
 import { initToolsUI, initToolsUIController, restoreToolsLocalStorage, setupToolsCardSwipeGestures } from './js/views/toolsUI.js';
-
+import { initPdfViewerModal, openPdfViewerModal, closePdfViewerModal } from './js/modals/pdfViewerModal.js';
 
 let lastScannedUrl = "";
 
@@ -90,10 +89,6 @@ function initScanHubUI() {
 
   if (uploadQrBtn && qrFileInput) {
     uploadQrBtn.addEventListener("click", () => {
-      if (!navigator.onLine) {
-        showToast("Photo QR scanning requires an active internet connection.", "warning");
-        return;
-      }
       qrFileInput.click();
     });
     qrFileInput.addEventListener("change", async (e) => {
@@ -118,11 +113,13 @@ function initScanHubUI() {
         }
 
         if (decodedText && decodedText.trim()) {
-          processLicenseUrl(decodedText.trim());
+          await processLicenseUrl(decodedText.trim());
         } else {
+          showScannerView();
           showError("No valid QR code found in selected photo. Please ensure image is clear.");
         }
       } catch (err) {
+        showScannerView();
         showError("Could not decode QR code from image. Please ensure image is clear.");
       } finally {
         qrFileInput.value = "";
@@ -195,10 +192,12 @@ function initStorageUI() {
   document.getElementById("freshness-limit-14")?.addEventListener("click", () => {
     setFreshnessLimit(14);
     updateFreshnessLimitPills(14);
+    checkAttestationFreshnessGlobal();
   });
   document.getElementById("freshness-limit-30")?.addEventListener("click", () => {
     setFreshnessLimit(30);
     updateFreshnessLimitPills(30);
+    checkAttestationFreshnessGlobal();
   });
 
   document.getElementById("storage-clear-history-btn")?.addEventListener("click", clearHistory);
@@ -259,6 +258,8 @@ function initApp() {
       showView("tools-view");
     });
   }
+
+  checkAttestationFreshnessGlobal();
 }
 
 function handleManualUrl() {
@@ -316,6 +317,7 @@ async function processLicenseUrl(url) {
   const cleanUrl = url.trim();
 
   if (!isValidCaamUrl(cleanUrl)) {
+    showScannerView();
     await stopScanner();
     await showAlertModal("Invalid QR Code", "Please scan an official CAAM eCLIPSE licence QR code.", "warning");
     startScanner(processLicenseUrl, showError);
@@ -421,6 +423,7 @@ async function processLicenseUrl(url) {
   }
 
   renderResults(caamResults, mabResults);
+  checkAttestationFreshnessGlobal();
 }
 
 
