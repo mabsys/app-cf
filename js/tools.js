@@ -1646,11 +1646,11 @@ export function resetToolInputs(toolId) {
     if (expIn) expIn.value = '';
 
     const dobDisplay = document.getElementById('input-med-dob-display');
-    if (dobDisplay) dobDisplay.innerText = 'SELECT DOB';
+    if (dobDisplay) dobDisplay.innerText = 'Select DOB';
     const examDisplay = document.getElementById('input-med-exam-date-display');
-    if (examDisplay) examDisplay.innerText = 'SELECT DATE';
+    if (examDisplay) examDisplay.innerText = 'Select Date';
     const expiryDisplay = document.getElementById('input-med-current-expiry-display');
-    if (expiryDisplay) expiryDisplay.innerText = 'SELECT EXPIRY';
+    if (expiryDisplay) expiryDisplay.innerText = 'Select Expiry';
   } else if (key === 'ppc') {
     const cIn = document.getElementById('input-ppc-conduct-date');
     const eIn = document.getElementById('input-ppc-expiry-date');
@@ -1658,9 +1658,9 @@ export function resetToolInputs(toolId) {
     if (eIn) eIn.value = '';
 
     const cDisplay = document.getElementById('input-ppc-conduct-date-display');
-    if (cDisplay) cDisplay.innerText = 'SELECT DATE';
+    if (cDisplay) cDisplay.innerText = 'Select Date';
     const eDisplay = document.getElementById('input-ppc-expiry-date-display');
-    if (eDisplay) eDisplay.innerText = 'SELECT DATE';
+    if (eDisplay) eDisplay.innerText = 'Select Date';
   } else if (key === 'recurrent') {
     const cIn = document.getElementById('input-recurrent-conduct-date');
     if (cIn) cIn.value = '';
@@ -1668,9 +1668,9 @@ export function resetToolInputs(toolId) {
     if (eIn) eIn.value = '';
 
     const cDisplay = document.getElementById('input-recurrent-conduct-date-display');
-    if (cDisplay) cDisplay.innerText = 'SELECT DATE';
+    if (cDisplay) cDisplay.innerText = 'Select Date';
     const eDisplay = document.getElementById('input-recurrent-expiry-date-display');
-    if (eDisplay) eDisplay.innerText = 'SELECT DATE';
+    if (eDisplay) eDisplay.innerText = 'Select Date';
     const lbl = document.getElementById('recurrent-selected-course-label');
     if (lbl) lbl.innerText = 'Line Check (LC)';
     toolsState.recurrentCourseKey = 'LINE_CHECK';
@@ -1699,7 +1699,7 @@ export function resetToolInputs(toolId) {
     if (capDisplay) capDisplay.innerText = 'PIC (Captain)';
 
     const flightDateDisplay = document.getElementById('input-recency-flight-date-display');
-    if (flightDateDisplay) flightDateDisplay.innerText = 'SELECT DATE';
+    if (flightDateDisplay) flightDateDisplay.innerText = 'Select Date';
 
     const l1Display = document.getElementById('input-recency-l1-date-display');
     if (l1Display) l1Display.innerText = 'Landing 1';
@@ -1711,7 +1711,7 @@ export function resetToolInputs(toolId) {
     if (l3Display) l3Display.innerText = 'Landing 3';
 
     const varDateDisplay = document.getElementById('input-recency-variant-date-display');
-    if (varDateDisplay) varDateDisplay.innerText = 'SELECT DATE';
+    if (varDateDisplay) varDateDisplay.innerText = 'Select Date';
 
     setRecencyMultiVariant(false);
   } else if (key === 'standby') {
