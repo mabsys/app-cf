@@ -1,10 +1,10 @@
-// ./js/views/toolsUI.js (1811_R101) - CertiFly Tools View UI & Gesture Controller
+// ./js/views/toolsUI.js (0412_R103) - CertiFly Tools View UI & Gesture Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
 import { showAlertModal } from '../notifications.js';
-import { initToolsModule, calculatePpcWindows, calculateCourseExpiry, calculateMedicalWindow, getMaxAllowableFdp, getSectorCount, setSectorCount, getToolsState } from '../tools.js';
-import { initToolsViewUI, switchActiveTool, dispatchActiveToolCalculation } from '../ui.js';
+import { initToolsModule, calculatePpcWindows, calculateCourseExpiry, calculateMedicalWindow, getMaxAllowableFdp, getSectorCount, setSectorCount, getToolsState, resetToolInputs, setStandbyLocation } from '../tools.js';
+import { initToolsViewUI, switchActiveTool, dispatchActiveToolCalculation, switchToolCategory } from '../ui.js';
 
 window.initToolsModule = function() {
   if (typeof initToolsModule === 'function') {
@@ -91,7 +91,6 @@ export function initToolsUI() {
       if (lobtH >= 24) lobtH %= 24;
       document.getElementById("fdp-res-lobt").innerText = `${lobtH.toString().padStart(2, '0')}:${lobtM.toString().padStart(2, '0')} UTC`;
     }
-
     if (resBox) resBox.classList.remove("hidden");
   });
 
@@ -107,6 +106,30 @@ export function initToolsUI() {
     setSectorCount(count + 1);
     const badge = document.getElementById("fdp-sector-count");
     if (badge) badge.innerText = getSectorCount();
+  });
+}
+
+// ----------------------------------------------------------------------------
+// EFB MODAL OBSERVERS FOR HIDDEN INPUTS
+// ----------------------------------------------------------------------------
+
+export function observeHiddenInputs() {
+  const hiddenInputs = document.querySelectorAll('.tool-card input[type="hidden"]');
+  hiddenInputs.forEach(input => {
+    if (input.dataset.observerAttached) return;
+    input.dataset.observerAttached = "true";
+
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'value') {
+          if (typeof dispatchActiveToolCalculation === 'function') {
+            dispatchActiveToolCalculation();
+          }
+        }
+      });
+    });
+
+    observer.observe(input, { attributes: true, attributeFilter: ['value'] });
   });
 }
 
@@ -171,10 +194,14 @@ export function initToolsUIController() {
   const courseModalClose = document.getElementById("btn-close-recurrent-modal");
   const courseSearchInput = document.getElementById("recurrent-search-input");
 
-  if (courseTrigger) courseTrigger.addEventListener("click", openRecurrentCourseModal);
-  if (courseModalClose) courseModalClose.addEventListener("click", closeRecurrentCourseModal);
+  if (courseTrigger && typeof openRecurrentCourseModal === 'function') {
+    courseTrigger.addEventListener("click", openRecurrentCourseModal);
+  }
+  if (courseModalClose && typeof closeRecurrentCourseModal === 'function') {
+    courseModalClose.addEventListener("click", closeRecurrentCourseModal);
+  }
 
-  if (courseSearchInput) {
+  if (courseSearchInput && typeof filterRecurrentCourses === 'function') {
     courseSearchInput.addEventListener("input", (e) => filterRecurrentCourses(e.target.value));
   }
 
@@ -183,7 +210,7 @@ export function initToolsUIController() {
       const key = card.dataset.courseKey;
       const name = card.dataset.courseName;
       const category = card.dataset.courseCategory;
-      if (key && name && category) {
+      if (key && name && category && typeof selectRecurrentCourse === 'function') {
         selectRecurrentCourse(key, name, category);
         dispatchActiveToolCalculation();
       }
@@ -192,7 +219,7 @@ export function initToolsUIController() {
 
   setupToolsCardSwipeGestures();
 
-  document.querySelectorAll("[onclick^=\"resetToolInputs\"]").forEach(btn => {
+  document.querySelectorAll('[onclick^="resetToolInputs"]').forEach(btn => {
     btn.removeAttribute("onclick");
     btn.addEventListener("click", (e) => {
       const toolCard = e.target.closest(".tool-card");
@@ -212,11 +239,10 @@ export function initToolsUIController() {
     }
   });
 
+  observeHiddenInputs();
   restoreToolsLocalStorage();
   dispatchActiveToolCalculation();
 }
-
-window.initToolsUIController = initToolsUIController;
 
 export function setupCardSwipeGestures(wrapperId, toolIdList) {
   const wrapper = document.getElementById(wrapperId);
@@ -240,8 +266,8 @@ export function setupCardSwipeGestures(wrapperId, toolIdList) {
       const deltaY = endY - startY;
 
       if (Math.abs(deltaX) > 45 && Math.abs(deltaX) > Math.abs(deltaY) * 1.5) {
-        const state = getToolsState();
-        const activeToolId = state.activeSubTab;
+        const state = typeof getToolsState === 'function' ? getToolsState() : null;
+        const activeToolId = state ? state.activeSubTab : null;
         const currentIndex = toolIdList.indexOf(activeToolId);
 
         if (currentIndex !== -1) {
@@ -264,18 +290,19 @@ export function restoreToolsLocalStorage() {
   try {
     const recDay = localStorage.getItem("certifly_tool_recency_day");
     const recNight = localStorage.getItem("certifly_tool_recency_night");
+
     if (recDay && document.getElementById("input-recency-day")) document.getElementById("input-recency-day").value = recDay;
     if (recNight && document.getElementById("input-recency-night")) document.getElementById("input-recency-night").value = recNight;
 
     const cum7d = localStorage.getItem("certifly_tool_cum_duty_7d");
     const cum28d = localStorage.getItem("certifly_tool_cum_flight_28d");
+
     if (cum7d && document.getElementById("input-cum-duty-7d")) document.getElementById("input-cum-duty-7d").value = cum7d;
     if (cum28d && document.getElementById("input-cum-flight-28d")) document.getElementById("input-cum-flight-28d").value = cum28d;
   } catch (e) {
     console.warn("LocalStorage access error in tools:", e);
   }
 }
-
 
 let isSwipeAnimating = false;
 
@@ -312,7 +339,6 @@ export function setupToolsCardSwipeGestures() {
         const diffX = touchEndX - touchStartX;
         const diffY = touchEndY - touchStartY;
 
-        // Threshold check: horizontal swipe > 35px and dominant over vertical scroll
         if (Math.abs(diffX) > 35 && Math.abs(diffX) > Math.abs(diffY) * 1.2) {
           const activeCardEl = (wrapper ? wrapper.querySelector('.tool-card.active') : null) || document.querySelector('.tool-card.active');
           if (!activeCardEl) return;
@@ -323,8 +349,8 @@ export function setupToolsCardSwipeGestures() {
 
           if (currentIndex === -1) return;
 
-          const isLeftSwipe = diffX < 0;  // Swipe Left -> Next Tool
-          const isRightSwipe = diffX > 0; // Swipe Right -> Prev Tool
+          const isLeftSwipe = diffX < 0;
+          const isRightSwipe = diffX > 0;
 
           if (isLeftSwipe && currentIndex < cardsList.length - 1) {
             const targetCardId = cardsList[currentIndex + 1];
@@ -342,4 +368,5 @@ export function setupToolsCardSwipeGestures() {
 if (typeof window !== 'undefined') {
   window.initToolsUI = initToolsUI;
   window.initToolsUIController = initToolsUIController;
+  window.observeHiddenInputs = observeHiddenInputs;
 }
