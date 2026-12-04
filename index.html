@@ -1430,15 +1430,32 @@
                                     </div>
 
                                     <div class="flex-1 my-3 overflow-y-auto space-y-3 no-scrollbar">
-                                        <div>
-                                            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Standby Location</label>
-                                            <div class="grid grid-cols-2 gap-2">
-                                                <button type="button" id="btn-stby-loc-home" class="py-2 px-3 rounded-xl text-xs font-semibold bg-blue-600 text-white shadow-xs cursor-pointer" onclick="setStandbyLocation('HOME')">Home Standby</button>
-                                                <button type="button" id="btn-stby-loc-airport" class="py-2 px-3 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 cursor-pointer" onclick="setStandbyLocation('AIRPORT')">Airport Standby</button>
-                                            </div>
-                                        </div>
+                                        
+                                        <!-- Row 1: Standby Location & Sectors Planned -->
+                                        <div class="grid grid-cols-2 gap-2">
 
-                                        <input type="hidden" id="input-standby-location" value="HOME">
+                                            <!-- 1. Standby Location Select Trigger -->
+                                            <div>
+                                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Standby Location</label>
+                                                <button type="button" id="btn-standby-location-trigger" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 text-left flex items-center justify-between cursor-pointer" onclick="openEfbSelectModal('input-standby-location', 'STANDBY LOCATION', [{value:'HOME', label:'Home'}, {value:'AIRPORT', label:'Airport'}])">
+                                                    <span id="btn-standby-location-display">Home</span>
+                                                    <span class="text-slate-400 text-[10px]">▼</span>
+                                                </button>
+                                                <input type="hidden" id="input-standby-location" value="HOME">
+                                            </div>
+
+                                            <!-- 2. Sectors Planned Number Stepper Trigger -->
+                                            <div>
+                                                <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Sectors Planned</label>
+                                                <button type="button" id="btn-standby-sectors-trigger" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 text-left flex items-center justify-between cursor-pointer" onclick="openEfbNumberPicker('input-standby-sectors', 'SECTORS PLANNED', 1, 8)">
+                                                    <span id="btn-standby-sectors-display">1 Sector</span>
+                                                    <span class="text-slate-400 text-[10px]">#</span>
+                                                </button>
+                                                <input type="hidden" id="input-standby-sectors" value="1">
+                                            </div>
+
+                                        </div>
+                                        
                                         <div class="grid grid-cols-2 gap-2">
                                             <div>
                                                 <div class="flex items-center justify-between mb-1">
