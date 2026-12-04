@@ -1,4 +1,4 @@
-// ./js/tools.js (2611_R441) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
+// ./js/tools.js (0412_R442) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -720,6 +720,8 @@ export function runToolCalculation(toolType, inputData = {}) {
         const standbyStartISO = convertLocalTimeToUTCISO(startTime, false);
         const calloutReportISO = convertLocalTimeToUTCISO(reportTime, true, startTime);
 
+        const sectorsPlanned = parseInt(inputData.sectors || document.getElementById('input-standby-sectors')?.value || '1', 10);
+
         const calcParams = {
           standbyStartISO,
           calloutReportISO,
@@ -729,7 +731,7 @@ export function runToolCalculation(toolType, inputData = {}) {
           isAcclimatised: true,
           precedingRestCategory: 'UP_TO_18_OR_OVER_30',
           flightCrewCount: 2,
-          sectorsPlanned: 1,
+          sectorsPlanned: sectorsPlanned,
           longestSectorHours: 0
         };
 
@@ -1714,8 +1716,18 @@ export function resetToolInputs(toolId) {
     setRecencyMultiVariant(false);
   } else if (key === 'standby') {
     setStandbyLocation('HOME');
-    const startIn = document.getElementById('input-standby-start-time');
-    const reportIn = document.getElementById('input-standby-report-time');
+    const locIn = document.getElementById('input-standby-location');
+    const locDisp = document.getElementById('btn-standby-location-display');
+    if (locIn) locIn.value = 'HOME';
+    if (locDisp) locDisp.textContent = 'Home';
+
+    const secIn = document.getElementById('input-standby-sectors');
+    const secDisp = document.getElementById('btn-standby-sectors-display');
+    if (secIn) secIn.value = '1';
+    if (secDisp) secDisp.textContent = '1 Sector';
+
+    const startIn = document.getElementById('input-standby-start-time') || document.getElementById('input-stby-start-time');
+    const reportIn = document.getElementById('input-standby-report-time') || document.getElementById('input-stby-callout-time');
     const startDisp = document.getElementById('btn-standby-start-display');
     const reportDisp = document.getElementById('btn-standby-report-display');
     if (startIn) startIn.value = '06:00';
@@ -1957,6 +1969,8 @@ export function setStandbyLocation(loc) {
   toolsState.standbyLocation = loc;
   const inputLoc = document.getElementById('input-standby-location');
   if (inputLoc) inputLoc.value = loc;
+  const btnDisp = document.getElementById('btn-standby-location-display');
+  if (btnDisp) btnDisp.textContent = loc === 'AIRPORT' ? 'Airport' : 'Home';
   const btnHome = document.getElementById('btn-stby-loc-home');
   const btnAirport = document.getElementById('btn-stby-loc-airport');
 
