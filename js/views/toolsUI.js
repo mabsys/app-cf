@@ -1,4 +1,4 @@
-// ./js/views/toolsUI.js (0412_R103) - CertiFly Tools View UI & Gesture Controller
+// ./js/views/toolsUI.js (0412_R104) - CertiFly Tools View UI & Gesture Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -114,14 +114,34 @@ export function initToolsUI() {
 // ----------------------------------------------------------------------------
 
 export function observeHiddenInputs() {
-  const hiddenInputs = document.querySelectorAll('.tool-card input[type="hidden"]');
+  const hiddenInputs = document.querySelectorAll('.tool-card input[type=hidden]');
   hiddenInputs.forEach(input => {
     if (input.dataset.observerAttached) return;
-    input.dataset.observerAttached = "true";
+    input.dataset.observerAttached = true;
 
     const observer = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
         if (mutation.type === 'attributes' && mutation.attributeName === 'value') {
+          const inputId = input.id;
+          const val = input.value;
+          const displayId = ;
+          const displayElem = document.getElementById(displayId);
+          if (displayElem) {
+            if (inputId.includes('sectors')) {
+              const num = parseInt(val, 10) || 1;
+              displayElem.textContent = num === 1 ? '1 Sector' : ;
+            } else if (inputId.includes('location')) {
+              displayElem.textContent = val === 'AIRPORT' ? 'Airport' : 'Home';
+            } else if (inputId.includes('acclimatised')) {
+              displayElem.textContent = val === 'true' ? 'Acclimatised' : 'Not Acclimatised';
+            } else if (inputId.includes('duty-hours')) {
+              const hrs = parseFloat(val) || 0;
+              displayElem.textContent = ;
+            } else {
+              displayElem.textContent = val;
+            }
+          }
+
           if (typeof dispatchActiveToolCalculation === 'function') {
             dispatchActiveToolCalculation();
           }
