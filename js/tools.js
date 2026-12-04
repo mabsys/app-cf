@@ -1,4 +1,4 @@
-// ./js/tools.js (0412_R442) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
+// ./js/tools.js (0412_R443) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -1971,6 +1971,15 @@ export function setStandbyLocation(loc) {
   if (inputLoc) inputLoc.value = loc;
   const btnDisp = document.getElementById('btn-standby-location-display');
   if (btnDisp) btnDisp.textContent = loc === 'AIRPORT' ? 'Airport' : 'Home';
+}
+
+export function setStandbySectors(sectors) {
+  const count = parseInt(sectors, 10) || 1;
+  toolsState.standbySectors = count;
+  const inputSec = document.getElementById('input-standby-sectors');
+  if (inputSec) inputSec.value = count.toString();
+  const btnDisp = document.getElementById('btn-standby-sectors-display');
+  if (btnDisp) btnDisp.textContent = count === 1 ? '1 Sector' : ;
   const btnHome = document.getElementById('btn-stby-loc-home');
   const btnAirport = document.getElementById('btn-stby-loc-airport');
 
@@ -2030,6 +2039,7 @@ if (typeof window !== 'undefined') {
   window.switchActiveTool = switchActiveTool;
   window.resetToolInputs = resetToolInputs;
   window.setStandbyLocation = setStandbyLocation;
+  window.setStandbySectors = setStandbySectors;
   window.runToolCalculation = runToolCalculation;
   window.renderToolsOutputCard = renderToolsOutputCard;
   window.renderNormalizedOutput = renderNormalizedOutput;
