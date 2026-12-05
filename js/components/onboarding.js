@@ -1,13 +1,17 @@
 /**
  * CertiFly Interactive Onboarding Controller
  * File: js/components/onboarding.js
- * Version: 0512_R102
+ * Version: 0512_R103
  * 
  * Manages the first-launch interactive onboarding guide for flight crew.
  * Directs pilots along the natural dock layout:
  *   Welcome -> Validity Radar (Dashboard Demo) -> Scan Hub -> Duty Tools -> Credentials Menu
  * 
- * Grounded in CertiFly Coding Protocols (Zero Emojis, Modular ES Export, Fail-Safe State).
+ * Target DOM IDs mapped to CertiFly Dock (dock.js):
+ *   - #dock-dashboard-btn
+ *   - #dock-scan-btn
+ *   - #dock-tools-btn
+ *   - #dock-menu-btn
  */
 
 const ONBOARDING_STORAGE_KEY = 'certifly_onboarding_completed_v1';
@@ -44,7 +48,7 @@ export const CERTIFLY_ONBOARDING_PIPELINE = [
     title: 'Validity & Currency Tracking',
     subtitle: 'Licence & Attestation Monitoring',
     description: 'Tracks licence and attestation training windows with color-coded warning badges.',
-    targetId: 'nav-dashboard',
+    targetId: 'dock-dashboard-btn',
     dockTab: 'dashboard',
     actionText: 'Next: Scan Hub'
   },
@@ -53,7 +57,7 @@ export const CERTIFLY_ONBOARDING_PIPELINE = [
     title: 'Scan Hub',
     subtitle: 'Licence QR Scanning & My QR',
     description: 'Tap here anytime to scan crew licence QR codes or display your backup QR.',
-    targetId: 'btn-dock-scan',
+    targetId: 'dock-scan-btn',
     dockTab: 'dashboard',
     actionText: 'Next: Duty Tools'
   },
@@ -62,7 +66,7 @@ export const CERTIFLY_ONBOARDING_PIPELINE = [
     title: 'Compliance & Legality Tools',
     subtitle: 'Supplementary calculators based on CADs and OM-A',
     description: 'Quick date and time calculators for legal and regulatory compliance.',
-    targetId: 'nav-tools',
+    targetId: 'dock-tools-btn',
     dockTab: 'tools',
     actionText: 'Finish Tour'
   }
@@ -114,7 +118,7 @@ function executeStep(index) {
     injectDemoData();
   }
 
-  // 4. Highlight target element in DOM with z-[70] elevation overlay
+  // 4. Highlight target element in DOM with z-[80] elevation overlay
   if (step.targetId) {
     setTimeout(() => highlightTargetElement(step.targetId), 120);
   }
@@ -144,7 +148,7 @@ export function completeOnboarding() {
   // 1. Persist completed flag in localStorage
   localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
 
-  // 2. Clear any active target DOM highlights & z-index elevation
+  // 2. Clear active target DOM highlights & z-index elevation
   clearTargetHighlight();
 
   // 3. Wipe temporary demo data (Fail-safe on complete or skip)
@@ -192,46 +196,60 @@ function clearDemoData() {
 }
 
 /**
- * Adds a visual spotlight ring around target DOM element and elevates it above backdrop (z-[70]).
+ * Adds a visual spotlight ring around target DOM element and elevates persistent dock above backdrop (z-[75]).
  */
 function highlightTargetElement(targetId) {
   clearTargetHighlight();
   const elem = document.getElementById(targetId);
-  if (!elem) return;
+  if (!elem) {
+    console.warn(`[Onboarding] Target element #${targetId} not found in DOM`);
+    return;
+  }
+
+  // Elevate persistent dock z-index above modal backdrop (z-[60])
+  const dockElem = document.getElementById('persistent-dock');
+  if (dockElem) {
+    dockElem.style.zIndex = '75';
+  }
 
   previousTargetElem = elem;
   elem.classList.add(
     'relative',
-    'z-[70]',
+    'z-[80]',
     'ring-4',
     'ring-blue-500',
-    'ring-offset-4',
+    'ring-offset-2',
     'ring-offset-slate-900',
     'scale-110',
-    'shadow-[0_0_25px_rgba(59,130,246,0.7)]',
+    'shadow-[0_0_30px_rgba(59,130,246,0.9)]',
     'transition-all',
     'duration-300'
   );
 }
 
 /**
- * Removes visual highlight ring and resets z-index elevation from targeted DOM element.
+ * Removes visual highlight ring and resets z-index elevation from targeted DOM element and dock.
  */
 function clearTargetHighlight() {
   if (previousTargetElem) {
     previousTargetElem.classList.remove(
       'relative',
-      'z-[70]',
+      'z-[80]',
       'ring-4',
       'ring-blue-500',
-      'ring-offset-4',
+      'ring-offset-2',
       'ring-offset-slate-900',
       'scale-110',
-      'shadow-[0_0_25px_rgba(59,130,246,0.7)]',
+      'shadow-[0_0_30px_rgba(59,130,246,0.9)]',
       'transition-all',
       'duration-300'
     );
     previousTargetElem = null;
+  }
+
+  const dockElem = document.getElementById('persistent-dock');
+  if (dockElem) {
+    dockElem.style.zIndex = '';
   }
 }
 
@@ -260,16 +278,16 @@ function renderModalUI(step, index) {
 }
 
 /**
- * Creates the initial onboarding overlay modal container with translucent backdrop.
+ * Creates the initial onboarding overlay modal container with translucent backdrop and top-center positioning.
  */
 function createModalDOM() {
   const container = document.createElement('div');
   container.id = 'efb-onboarding-modal';
-  // Use z-[60] with translucent backdrop so underlying view & z-[70] target elements are crisp & clear
-  container.className = 'fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-4 bg-slate-950/50 backdrop-blur-[3px] select-none transition-all duration-300';
+  // Position modal top-center (pt-12 sm:pt-16) so it never obscures bottom dock elements
+  container.className = 'fixed inset-0 z-[60] flex items-start justify-center p-4 pt-12 sm:pt-16 bg-slate-950/60 backdrop-blur-[2px] select-none transition-all duration-300';
   
   container.innerHTML = `
-    <div class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between mb-16 sm:mb-0 transition-all">
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between transition-all">
       <div>
         <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
           <span id="onboarding-step-count" class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-widest">1 of 4</span>
