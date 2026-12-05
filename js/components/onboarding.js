@@ -1,6 +1,7 @@
 /**
  * CertiFly Interactive Onboarding Controller
  * File: js/components/onboarding.js
+ * Version: 0512_R102
  * 
  * Manages the first-launch interactive onboarding guide for flight crew.
  * Directs pilots along the natural dock layout:
@@ -11,17 +12,21 @@
 
 const ONBOARDING_STORAGE_KEY = 'certifly_onboarding_completed_v1';
 
-// Demo payload injected during Step 2 (Validity Radar)
-const DEMO_DASHBOARD_PAYLOAD = {
-  pilotName: "Capt. Obvious",
-  licenceNo: "88888",
-  medicalStatus: "WARNING",
-  medicalDaysLeft: 42,
-  ppcStatus: "VALID",
-  ppcDaysLeft: 180,
-  recurrentStatus: "VALID",
-  recurrentDaysLeft: 120,
-  isDemo: true
+// Demo payloads injected into window.renderDashboardResults during Step 2 (Validity Radar)
+const DEMO_CAAM_PAYLOAD = {
+  scanTime: "08:00 (Demo)",
+  pilotDetails: { name: "Capt. Obvious" },
+  qualifications: [
+    { name: "Medical Class 1", dateText: "15 JAN 2027", daysRemaining: 42, status: "WARNING" },
+    { name: "A330 Rating", dateText: "30 JUN 2027", daysRemaining: 180, status: "VALID" }
+  ]
+};
+
+const DEMO_MAB_PAYLOAD = {
+  lineCheck: { expiryDate: "15 MAY 2027", daysLeft: 120, route: "KUL-LHR" },
+  drills: [
+    { name: "Emergency CRM", daysLeft: 120 }
+  ]
 };
 
 export const CERTIFLY_ONBOARDING_PIPELINE = [
@@ -89,7 +94,6 @@ export function startOnboardingTour() {
  * Executes a specific onboarding step.
  * @param {number} index Step index in CERTIFLY_ONBOARDING_PIPELINE
  */
-
 function executeStep(index) {
   const step = CERTIFLY_ONBOARDING_PIPELINE[index];
   if (!step) {
@@ -97,7 +101,7 @@ function executeStep(index) {
     return;
   }
 
-  // 1. Remove highlight from previous target element
+  // 1. Clear previous target element elevation & highlight
   clearTargetHighlight();
 
   // 2. Switch dock tab if required by step
@@ -110,9 +114,9 @@ function executeStep(index) {
     injectDemoData();
   }
 
-  // 4. Highlight target element in DOM if provided
+  // 4. Highlight target element in DOM with z-[70] elevation overlay
   if (step.targetId) {
-    setTimeout(() => highlightTargetElement(step.targetId), 150);
+    setTimeout(() => highlightTargetElement(step.targetId), 120);
   }
 
   // 5. Render Modal Card UI
@@ -140,7 +144,7 @@ export function completeOnboarding() {
   // 1. Persist completed flag in localStorage
   localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
 
-  // 2. Clear any active target DOM highlights
+  // 2. Clear any active target DOM highlights & z-index elevation
   clearTargetHighlight();
 
   // 3. Wipe temporary demo data (Fail-safe on complete or skip)
@@ -167,13 +171,12 @@ export function completeOnboarding() {
 }
 
 /**
- * Injects sample demo payload into Dashboard view during tour.
+ * Injects sample demo payload into Dashboard view during tour step.
+ * Uses window.renderDashboardResults(demoCaam, demoMab) to trigger live ring & badge rendering.
  */
 function injectDemoData() {
-  if (typeof window.renderDashboardView === 'function') {
-    window.renderDashboardView(DEMO_DASHBOARD_PAYLOAD);
-  } else if (typeof window.renderDashboard === 'function') {
-    window.renderDashboard(DEMO_DASHBOARD_PAYLOAD);
+  if (typeof window.renderDashboardResults === 'function') {
+    window.renderDashboardResults(DEMO_CAAM_PAYLOAD, DEMO_MAB_PAYLOAD);
   }
 }
 
@@ -181,30 +184,53 @@ function injectDemoData() {
  * Restores real dashboard state from local storage.
  */
 function clearDemoData() {
-  if (typeof window.restoreRealDashboard === 'function') {
-    window.restoreRealDashboard();
-  } else if (typeof window.loadDashboardFromStorage === 'function') {
-    window.loadDashboardFromStorage();
+  if (typeof window.renderDashboardResults === 'function') {
+    window.renderDashboardResults(null, null);
+  } else if (typeof window.renderDashboardView === 'function') {
+    window.renderDashboardView();
   }
 }
 
 /**
- * Adds a visual spotlight ring around target DOM element.
+ * Adds a visual spotlight ring around target DOM element and elevates it above backdrop (z-[70]).
  */
 function highlightTargetElement(targetId) {
+  clearTargetHighlight();
   const elem = document.getElementById(targetId);
   if (!elem) return;
 
   previousTargetElem = elem;
-  elem.classList.add('onboarding-highlight', 'ring-4', 'ring-blue-500', 'ring-offset-2', 'ring-offset-slate-900', 'scale-105', 'transition-all', 'duration-300');
+  elem.classList.add(
+    'relative',
+    'z-[70]',
+    'ring-4',
+    'ring-blue-500',
+    'ring-offset-4',
+    'ring-offset-slate-900',
+    'scale-110',
+    'shadow-[0_0_25px_rgba(59,130,246,0.7)]',
+    'transition-all',
+    'duration-300'
+  );
 }
 
 /**
- * Removes visual highlight ring from previously targeted DOM element.
+ * Removes visual highlight ring and resets z-index elevation from targeted DOM element.
  */
 function clearTargetHighlight() {
   if (previousTargetElem) {
-    previousTargetElem.classList.remove('onboarding-highlight', 'ring-4', 'ring-blue-500', 'ring-offset-2', 'ring-offset-slate-900', 'scale-105', 'transition-all', 'duration-300');
+    previousTargetElem.classList.remove(
+      'relative',
+      'z-[70]',
+      'ring-4',
+      'ring-blue-500',
+      'ring-offset-4',
+      'ring-offset-slate-900',
+      'scale-110',
+      'shadow-[0_0_25px_rgba(59,130,246,0.7)]',
+      'transition-all',
+      'duration-300'
+    );
     previousTargetElem = null;
   }
 }
@@ -224,18 +250,23 @@ function renderModalUI(step, index) {
   document.getElementById('onboarding-title').textContent = step.title;
   document.getElementById('onboarding-subtitle').textContent = step.subtitle;
   document.getElementById('onboarding-desc').textContent = step.description;
-  document.getElementById('onboarding-btn-next').textContent = step.actionText;
+  
+  const nextBtn = document.getElementById('onboarding-btn-next');
+  if (nextBtn) {
+    nextBtn.textContent = step.actionText;
+  }
 
   modal.classList.remove('hidden');
 }
 
 /**
- * Creates the initial onboarding overlay modal container.
+ * Creates the initial onboarding overlay modal container with translucent backdrop.
  */
 function createModalDOM() {
   const container = document.createElement('div');
   container.id = 'efb-onboarding-modal';
-  container.className = 'fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md select-none transition-all duration-300';
+  // Use z-[60] with translucent backdrop so underlying view & z-[70] target elements are crisp & clear
+  container.className = 'fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-4 bg-slate-950/50 backdrop-blur-[3px] select-none transition-all duration-300';
   
   container.innerHTML = `
     <div class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between mb-16 sm:mb-0 transition-all">
