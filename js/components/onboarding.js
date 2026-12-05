@@ -1,4 +1,4 @@
-// js/components/onboarding.js (0512_R108)
+// js/components/onboarding.js (0512_R109)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -7,7 +7,7 @@ const ONBOARDING_STORAGE_KEY = 'certifly_onboarding_completed_v1';
 // Demo Payloads injected during Step 2 (Validity Radar)
 const DEMO_CAAM_PAYLOAD = {
   scanTime: "08:00 (Demo)",
-  pilotDetails: { name: "Capt. Obvious", licenceNo: "78747" },
+  pilotDetails: { name: "Capt.Obvious", licenceNo: "78747" },
   qualifications: [
     { name: "Medical Class 1", dateText: "15 JAN 2027", daysRemaining: 42, status: "WARNING" },
     { name: "B787 Rating", dateText: "30 JUN 2027", daysRemaining: 180, status: "VALID" }
@@ -46,7 +46,7 @@ export const CERTIFLY_ONBOARDING_PIPELINE = [
     title: 'Scan Hub & My QR',
     subtitle: 'Camera Scanning & Offline Backup Badge',
     description: 'The Scan Hub lets you instantly scan crew eCLIPSE QR attestations (Camera) or display your own offline backup QR badge (My QR) for ramp inspections.',
-    targetId: 'tab-camera-btn', // Targets the Camera & My QR Tab Strip
+    targetId: 'tab-camera-btn', // Targets Camera / My QR Tab Strip
     targetParent: true, // Elevates the tab strip container (Camera + My QR buttons)
     fallbackId: 'scanner-view',
     dockTab: 'scanner', // Switches directly to Scanner View
@@ -60,7 +60,7 @@ export const CERTIFLY_ONBOARDING_PIPELINE = [
     targetId: 'card-wrapper-cat-a', // 3D Calculator Deck Wrapper in Tools View
     targetParent: false,
     fallbackId: 'tools-view',
-    dockTab: 'tools',
+    dockTab: 'tools', // Switches directly to Tools View
     actionText: 'Finish Tour'
   }
 ];
@@ -79,6 +79,30 @@ export function startOnboardingTour() {
   executeStep(currentStepIndex);
 }
 
+function navigateToTab(tabName) {
+  if (!tabName) return;
+
+  if (tabName === 'dashboard') {
+    const btn = document.getElementById('dock-dashboard-btn');
+    if (btn) btn.click();
+    else if (typeof window.showView === 'function') window.showView('dashboard-view');
+  } else if (tabName === 'scanner') {
+    const btn = document.getElementById('dock-scan-btn');
+    if (btn) btn.click();
+    else if (typeof window.showScannerView === 'function') window.showScannerView();
+    else if (typeof window.showView === 'function') window.showView('scanner-view');
+  } else if (tabName === 'tools') {
+    const btn = document.getElementById('dock-tools-btn');
+    if (btn) btn.click();
+    else if (typeof window.showView === 'function') window.showView('tools-view');
+  } else if (tabName === 'menu') {
+    const btn = document.getElementById('dock-menu-btn');
+    if (btn) btn.click();
+    else if (typeof window.openMenu === 'function') window.openMenu();
+    else if (typeof window.showView === 'function') window.showView('history-view');
+  }
+}
+
 function executeStep(index) {
   const step = CERTIFLY_ONBOARDING_PIPELINE[index];
   if (!step) {
@@ -89,9 +113,9 @@ function executeStep(index) {
   // 1. Clear previous element highlights & parent container elevations
   clearHighlights();
 
-  // 2. Programmatically switch dock tab to bring target view onto screen
-  if (step.dockTab && typeof window.switchTab === 'function') {
-    window.switchTab(step.dockTab);
+  // 2. Switch view tab cleanly using dock trigger / showView engine
+  if (step.dockTab) {
+    navigateToTab(step.dockTab);
   }
 
   // 3. Inject Demo Data when viewing Validity Radar Step
@@ -99,11 +123,11 @@ function executeStep(index) {
     injectDemoData();
   }
 
-  // 4. Position Modal and Highlight Specific In-Page Feature Content Element
+  // 4. Position Modal and Highlight Specific In-Page Feature Content Element after layout settles
   setTimeout(() => {
     highlightTargetContentElement(step.targetId, step.fallbackId, step.targetParent);
     renderModalUI(step, index);
-  }, 180);
+  }, 200);
 }
 
 export function nextOnboardingStep() {
@@ -128,9 +152,7 @@ export function completeOnboarding() {
   if (modal) modal.classList.add('hidden');
 
   // 4. Handoff: Switch directly to Credentials / Menu screen
-  if (typeof window.switchTab === 'function') {
-    window.switchTab('menu');
-  }
+  navigateToTab('menu');
 
   // Highlight Credentials section CTA
   setTimeout(() => {
@@ -170,23 +192,23 @@ function highlightTargetContentElement(targetId, fallbackId, targetParent = fals
       elem = elem.parentElement;
     }
 
-    // 1. Elevate parent app view container (#dashboard-view, #scanner-view, #tools-view, #persistent-dock) above z-70 modal backdrop
+    // 1. Elevate parent app view container (#dashboard-view, #scanner-view, #tools-view) above backdrop overlay (9990)
     const parentView = elem.closest('.app-view') || elem.closest('#persistent-dock') || elem.parentElement;
     if (parentView) {
       parentView.dataset.onboardingParentElevated = "true";
       parentView.dataset.origZ = parentView.style.zIndex || '';
       parentView.dataset.origPos = parentView.style.position || '';
       parentView.style.position = 'relative';
-      parentView.style.zIndex = '75';
+      parentView.style.zIndex = '9995'; // High z-index above backdrop (9990)
     }
 
     // 2. Save original element styling
     elem.dataset.onboardingOriginalZ = elem.style.zIndex || '';
     elem.dataset.onboardingOriginalPos = elem.style.position || '';
 
-    // 3. Set relative positioning & z-80 elevation
+    // 3. Set relative positioning & z-9996 elevation
     elem.style.position = 'relative';
-    elem.style.zIndex = '80';
+    elem.style.zIndex = '9996';
 
     // 4. Add glowing highlight outline & 3D shadow effect
     elem.classList.add(
@@ -234,20 +256,23 @@ function renderModalUI(step, index) {
     document.body.appendChild(modal);
   }
 
+  // Set top-level modal wrapper z-index explicitly to 9990 via inline style to guarantee overlay covers all app views & bento grid boxes
+  modal.style.zIndex = '9990';
+
   // Dynamic Adaptive Placement: Step 1 centered with backdrop blur; Steps 2-4 placed smartly without blur to keep content crisp
   if (step.stepId === 'welcome') {
-    modal.className = 'fixed inset-0 z-70 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md select-none transition-all';
+    modal.className = 'fixed inset-0 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md select-none transition-all';
   } else if (step.stepId === 'validity-dashboard') {
     // Anchor modal to BOTTOM of screen so top 3D Hero Validity Radar Card (#overview-hero-container) is 100% visible
-    modal.className = 'fixed inset-0 z-70 flex items-end justify-center p-4 pb-20 sm:pb-24 bg-slate-950/40 select-none transition-all';
+    modal.className = 'fixed inset-0 flex items-end justify-center p-4 pb-20 sm:pb-24 bg-slate-950/50 select-none transition-all';
   } else if (step.stepId === 'scan-hub') {
-    // Anchor modal to BOTTOM of screen so top Camera / My QR Tab Strip (#tab-camera-btn parent) & Reticle View are 100% visible
-    modal.className = 'fixed inset-0 z-70 flex items-end justify-center p-4 pb-20 sm:pb-24 bg-slate-950/40 select-none transition-all';
+    // Anchor modal to BOTTOM of screen so top Camera / My QR Tab Strip & Reticle View are 100% visible
+    modal.className = 'fixed inset-0 flex items-end justify-center p-4 pb-20 sm:pb-24 bg-slate-950/50 select-none transition-all';
   } else if (step.stepId === 'fdp-tools') {
     // Anchor modal to TOP of screen so middle 3D Tool Calculator Deck (#card-wrapper-cat-a) is 100% visible
-    modal.className = 'fixed inset-0 z-70 flex items-start justify-center p-4 pt-10 sm:pt-14 bg-slate-950/40 select-none transition-all';
+    modal.className = 'fixed inset-0 flex items-start justify-center p-4 pt-10 sm:pt-14 bg-slate-950/50 select-none transition-all';
   } else {
-    modal.className = 'fixed inset-0 z-70 flex items-center justify-center p-4 bg-slate-950/60 select-none transition-all';
+    modal.className = 'fixed inset-0 flex items-center justify-center p-4 bg-slate-950/60 select-none transition-all';
   }
 
   document.getElementById('onboarding-step-count').textContent = `${index + 1} of ${CERTIFLY_ONBOARDING_PIPELINE.length}`;
@@ -262,9 +287,10 @@ function renderModalUI(step, index) {
 function createModalDOM() {
   const container = document.createElement('div');
   container.id = 'efb-onboarding-modal';
-  container.className = 'fixed inset-0 z-70 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md select-none transition-all';
+  container.style.zIndex = '9990';
+  container.className = 'fixed inset-0 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md select-none transition-all';
   container.innerHTML = `
-    <div id="onboarding-card-box" class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between transition-all">
+    <div id="onboarding-card-box" style="z-index: 9999; position: relative;" class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between transition-all">
       <div>
         <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
           <span id="onboarding-step-count" class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-widest">1 of 4</span>
