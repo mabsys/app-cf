@@ -1,0 +1,269 @@
+/**
+ * CertiFly Interactive Onboarding Controller
+ * File: js/components/onboarding.js
+ * 
+ * Manages the first-launch interactive onboarding guide for flight crew.
+ * Directs pilots along the natural dock layout:
+ *   Welcome -> Validity Radar (Dashboard Demo) -> Scan Hub -> Duty Tools -> Credentials Menu
+ * 
+ * Grounded in CertiFly Coding Protocols (Zero Emojis, Modular ES Export, Fail-Safe State).
+ */
+
+const ONBOARDING_STORAGE_KEY = 'certifly_onboarding_completed_v1';
+
+// Demo payload injected during Step 2 (Validity Radar)
+const DEMO_DASHBOARD_PAYLOAD = {
+  pilotName: "Capt. Obvious",
+  licenceNo: "88888",
+  medicalStatus: "WARNING",
+  medicalDaysLeft: 42,
+  ppcStatus: "VALID",
+  ppcDaysLeft: 180,
+  recurrentStatus: "VALID",
+  recurrentDaysLeft: 120,
+  isDemo: true
+};
+
+export const CERTIFLY_ONBOARDING_PIPELINE = [
+  {
+    stepId: 'welcome',
+    title: 'Welcome to CertiFly',
+    subtitle: 'Flight Crew Compliance Suite',
+    description: 'Your supplementary tool for license & e-attestation compliance.',
+    targetId: null,
+    dockTab: null,
+    actionText: 'Start Tour'
+  },
+  {
+    stepId: 'validity-dashboard',
+    title: 'Validity & Currency Tracking',
+    subtitle: 'Licence & Attestation Monitoring',
+    description: 'Tracks licence and attestation training windows with color-coded warning badges.',
+    targetId: 'nav-dashboard',
+    dockTab: 'dashboard',
+    actionText: 'Next: Scan Hub'
+  },
+  {
+    stepId: 'scan-hub',
+    title: 'Scan Hub',
+    subtitle: 'Licence QR Scanning & My QR',
+    description: 'Tap here anytime to scan crew licence QR codes or display your backup QR.',
+    targetId: 'btn-dock-scan',
+    dockTab: 'dashboard',
+    actionText: 'Next: Duty Tools'
+  },
+  {
+    stepId: 'fdp-tools',
+    title: 'Compliance & Legality Tools',
+    subtitle: 'Supplementary calculators based on CADs and OM-A',
+    description: 'Quick date and time calculators for legal and regulatory compliance.',
+    targetId: 'nav-tools',
+    dockTab: 'tools',
+    actionText: 'Finish Tour'
+  }
+];
+
+let currentStepIndex = 0;
+let previousTargetElem = null;
+
+/**
+ * Checks if onboarding has been completed.
+ * Automatically launches the guide on first load after layout mount.
+ */
+export function initOnboardingCheck() {
+  const isCompleted = localStorage.getItem(ONBOARDING_STORAGE_KEY);
+  if (!isCompleted) {
+    setTimeout(() => startOnboardingTour(), 600);
+  }
+}
+
+/**
+ * Starts or restarts the interactive onboarding tour.
+ */
+export function startOnboardingTour() {
+  currentStepIndex = 0;
+  executeStep(currentStepIndex);
+}
+
+/**
+ * Executes a specific onboarding step.
+ * @param {number} index Step index in CERTIFLY_ONBOARDING_PIPELINE
+ */
+
+function executeStep(index) {
+  const step = CERTIFLY_ONBOARDING_PIPELINE[index];
+  if (!step) {
+    completeOnboarding();
+    return;
+  }
+
+  // 1. Remove highlight from previous target element
+  clearTargetHighlight();
+
+  // 2. Switch dock tab if required by step
+  if (step.dockTab && typeof window.switchTab === 'function') {
+    window.switchTab(step.dockTab);
+  }
+
+  // 3. Handle Demo Data Injection on Dashboard Step
+  if (step.stepId === 'validity-dashboard') {
+    injectDemoData();
+  }
+
+  // 4. Highlight target element in DOM if provided
+  if (step.targetId) {
+    setTimeout(() => highlightTargetElement(step.targetId), 150);
+  }
+
+  // 5. Render Modal Card UI
+  renderModalUI(step, index);
+}
+
+/**
+ * Advances to the next step in the pipeline.
+ */
+export function nextOnboardingStep() {
+  currentStepIndex++;
+  if (currentStepIndex >= CERTIFLY_ONBOARDING_PIPELINE.length) {
+    completeOnboarding();
+  } else {
+    executeStep(currentStepIndex);
+  }
+}
+
+/**
+ * Completes or skips the onboarding tour.
+ * Ensures demo data is wiped, highlights are cleared, persistent flag is set,
+ * and pilot is navigated directly to the Credentials Menu.
+ */
+export function completeOnboarding() {
+  // 1. Persist completed flag in localStorage
+  localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+
+  // 2. Clear any active target DOM highlights
+  clearTargetHighlight();
+
+  // 3. Wipe temporary demo data (Fail-safe on complete or skip)
+  clearDemoData();
+
+  // 4. Dismiss Onboarding Overlay
+  const modal = document.getElementById('efb-onboarding-modal');
+  if (modal) {
+    modal.classList.add('hidden');
+  }
+
+  // 5. Credentials Handoff: Navigate to Menu tab
+  if (typeof window.switchTab === 'function') {
+    window.switchTab('menu');
+  }
+
+  // 6. Focus Credentials section if trigger exists
+  setTimeout(() => {
+    const credentialsBtn = document.getElementById('btn-menu-credentials');
+    if (credentialsBtn) {
+      credentialsBtn.click();
+    }
+  }, 200);
+}
+
+/**
+ * Injects sample demo payload into Dashboard view during tour.
+ */
+function injectDemoData() {
+  if (typeof window.renderDashboardView === 'function') {
+    window.renderDashboardView(DEMO_DASHBOARD_PAYLOAD);
+  } else if (typeof window.renderDashboard === 'function') {
+    window.renderDashboard(DEMO_DASHBOARD_PAYLOAD);
+  }
+}
+
+/**
+ * Restores real dashboard state from local storage.
+ */
+function clearDemoData() {
+  if (typeof window.restoreRealDashboard === 'function') {
+    window.restoreRealDashboard();
+  } else if (typeof window.loadDashboardFromStorage === 'function') {
+    window.loadDashboardFromStorage();
+  }
+}
+
+/**
+ * Adds a visual spotlight ring around target DOM element.
+ */
+function highlightTargetElement(targetId) {
+  const elem = document.getElementById(targetId);
+  if (!elem) return;
+
+  previousTargetElem = elem;
+  elem.classList.add('onboarding-highlight', 'ring-4', 'ring-blue-500', 'ring-offset-2', 'ring-offset-slate-900', 'scale-105', 'transition-all', 'duration-300');
+}
+
+/**
+ * Removes visual highlight ring from previously targeted DOM element.
+ */
+function clearTargetHighlight() {
+  if (previousTargetElem) {
+    previousTargetElem.classList.remove('onboarding-highlight', 'ring-4', 'ring-blue-500', 'ring-offset-2', 'ring-offset-slate-900', 'scale-105', 'transition-all', 'duration-300');
+    previousTargetElem = null;
+  }
+}
+
+/**
+ * Renders or updates the onboarding modal card DOM.
+ */
+function renderModalUI(step, index) {
+  let modal = document.getElementById('efb-onboarding-modal');
+  if (!modal) {
+    modal = createModalDOM();
+    document.body.appendChild(modal);
+  }
+
+  const totalSteps = CERTIFLY_ONBOARDING_PIPELINE.length;
+  document.getElementById('onboarding-step-count').textContent = `${index + 1} of ${totalSteps}`;
+  document.getElementById('onboarding-title').textContent = step.title;
+  document.getElementById('onboarding-subtitle').textContent = step.subtitle;
+  document.getElementById('onboarding-desc').textContent = step.description;
+  document.getElementById('onboarding-btn-next').textContent = step.actionText;
+
+  modal.classList.remove('hidden');
+}
+
+/**
+ * Creates the initial onboarding overlay modal container.
+ */
+function createModalDOM() {
+  const container = document.createElement('div');
+  container.id = 'efb-onboarding-modal';
+  container.className = 'fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md select-none transition-all duration-300';
+  
+  container.innerHTML = `
+    <div class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between mb-16 sm:mb-0 transition-all">
+      <div>
+        <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
+          <span id="onboarding-step-count" class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-widest">1 of 4</span>
+          <button type="button" onclick="window.completeOnboarding()" class="text-xs font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer">Skip Tour</button>
+        </div>
+        <div class="my-4">
+          <h3 id="onboarding-title" class="text-base font-black text-slate-900 dark:text-white tracking-tight"></h3>
+          <h4 id="onboarding-subtitle" class="text-xs font-bold text-blue-600 dark:text-blue-400 mt-0.5"></h4>
+          <p id="onboarding-desc" class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-2.5"></p>
+        </div>
+      </div>
+      <div class="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+        <button id="onboarding-btn-next" type="button" onclick="window.nextOnboardingStep()" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow-md active:scale-[0.98] transition-all cursor-pointer text-center">
+          Start Tour
+        </button>
+      </div>
+    </div>
+  `;
+  return container;
+}
+
+// Bind to global window object for inline onclick handlers & external app triggers
+if (typeof window !== 'undefined') {
+  window.initOnboardingCheck = initOnboardingCheck;
+  window.startOnboardingTour = startOnboardingTour;
+  window.nextOnboardingStep = nextOnboardingStep;
+  window.completeOnboarding = completeOnboarding;
+}
