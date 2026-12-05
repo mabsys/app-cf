@@ -1,7 +1,8 @@
-// ./main.js (0112_R444) - CertiFly Application Shell & Orchestrator
+// ./main.js (0512_R445) - CertiFly Application Shell & Orchestrator
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
+import { initPdfViewerModal, openPdfViewerModal, closePdfViewerModal } from './js/modals/pdfViewerModal.js';
 import { showToast, setTopBanner, renderNoticeCard, showAlertModal, showConfirmDialog } from './js/notifications.js';
 import { animateOverviewDashboard, animateOverviewEntrance, animateBottomBanner } from './js/animations.js';
 import { initToolsModule } from './js/tools.js';
@@ -17,7 +18,8 @@ import { initProfileUI, resetProfileQrMode, updateSaveProfileButtonLabel, render
 import { renderDashboardView, renderDashboardResults, saveDashboardTemplates, startWelcomeTextAnimation } from './js/views/dashboard.js';
 import { updateHistoryCounts, updateHistoryPillUI, updateBulkActionBarUI, initHistoryManageModeControls, setupHistorySwipeListeners, customRenderHistoryList, setupReverifyOnlineButton, setupPinCardButton, initHistorySearchAndFilters, toggleHistoryLimitQuickPicker } from './js/views/history.js';
 import { initToolsUI, initToolsUIController, restoreToolsLocalStorage, setupToolsCardSwipeGestures } from './js/views/toolsUI.js';
-import { initPdfViewerModal, openPdfViewerModal, closePdfViewerModal } from './js/modals/pdfViewerModal.js';
+import { initOnboardingCheck } from './js/components/onboarding.js';
+
 
 let lastScannedUrl = "";
 
@@ -37,6 +39,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.initFestiveEngine();
   }
   renderDashboardView();
+  initOnboardingCheck();
 });
 
 // ----------------------------------------------------------------------------
@@ -538,4 +541,3 @@ function setupTab3ManualLayout() {
     console.warn("setupTab3ManualLayout error:", e);
   }
 }
-
