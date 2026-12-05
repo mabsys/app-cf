@@ -1,4 +1,4 @@
-// js/components/onboarding.js (0512_R110)
+// js/components/onboarding.js (0512_R111)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -7,10 +7,10 @@ const ONBOARDING_STORAGE_KEY = 'certifly_onboarding_completed_v1';
 // Sample Demo Data Payload injected during CAAM & MAB tour steps
 const DEMO_CAAM_PAYLOAD = {
   scanTime: "08:00 (Demo)",
-  pilotDetails: { name: "Capt. Demo Pilot", licenceNo: "MAL.PEL.99999" },
+  pilotDetails: { name: "Capt. Obvious", licenceNo: "78747" },
   qualifications: [
     { name: "Medical Class 1", dateText: "15 JAN 2027", daysRemaining: 42, status: "WARNING" },
-    { name: "A330 PPC Rating", dateText: "30 JUN 2027", daysRemaining: 180, status: "VALID" }
+    { name: "B787 Rating", dateText: "30 JUN 2027", daysRemaining: 180, status: "VALID" }
   ]
 };
 
@@ -383,31 +383,34 @@ function renderModalUI(step, index) {
 function createModalDOM() {
   const container = document.createElement('div');
   container.id = 'efb-onboarding-modal';
-  // Absolute top z-index (999999) & fixed pointer shield blocking all background interactions
+  // Absolute top z-index (999999) & fixed pointer shield blocking all background interactions (NO BLUR, crisp background UI)
   container.style.cssText = 'position: fixed; inset: 0; z-index: 999999; pointer-events: auto; display: flex; align-items: center; justify-content: center; p: 1rem; transition: all 0.2s ease;';
 
   container.innerHTML = `
-    <!-- Background Pointer Shield (Blocks click-through to app elements & EFB modals) -->
-    <div id="onboarding-backdrop-shield" style="position: absolute; inset: 0; background-color: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); z-index: 999990; pointer-events: auto;"></div>
+    <!-- Background Pointer Shield (NO BLUR: crisp app UI background, dim tint only) -->
+    <div id="onboarding-backdrop-shield" style="position: absolute; inset: 0; background-color: rgba(15, 23, 42, 0.45); z-index: 999990; pointer-events: auto; transition: background-color 0.2s ease;"></div>
 
-    <!-- Onboarding Card Box (z-index: 999999 guarantees top position above all bento cards) -->
-    <div id="onboarding-card-box" style="position: relative; z-index: 999999; pointer-events: auto;" class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between transition-all select-none">
+    <!-- Onboarding Card Box (Dual-layer vibrant blue glow outline + sharp elevation, visually separated without blur) -->
+    <div id="onboarding-card-box" style="position: relative; z-index: 999999; pointer-events: auto; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.5), 0 25px 50px -12px rgba(0, 0, 0, 0.75), 0 0 35px rgba(59, 130, 246, 0.3);" class="w-full max-w-sm bg-slate-900/95 dark:bg-slate-900/95 border-2 border-blue-500/50 dark:border-blue-400/50 rounded-3xl p-5 flex flex-col justify-between transition-all select-none text-white">
       <div>
-        <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
-          <span id="onboarding-step-count" class="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest"></span>
-          <button type="button" onclick="window.completeOnboarding()" class="text-xs font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">Skip Tour</button>
+        <div class="flex items-center justify-between pb-2.5 border-b border-slate-800 dark:border-slate-800">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></span>
+            <span id="onboarding-step-count" class="text-[10px] font-black text-blue-400 uppercase tracking-widest"></span>
+          </div>
+          <button type="button" onclick="window.completeOnboarding()" class="text-xs font-bold text-slate-400 hover:text-slate-200 cursor-pointer">Skip Tour</button>
         </div>
         <div class="my-3.5">
-          <h3 id="onboarding-title" class="text-base font-black text-slate-900 dark:text-white tracking-tight"></h3>
-          <h4 id="onboarding-subtitle" class="text-xs font-bold text-blue-600 dark:text-blue-400 mt-0.5"></h4>
-          <p id="onboarding-desc" class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-2.5"></p>
+          <h3 id="onboarding-title" class="text-base font-black text-white tracking-tight"></h3>
+          <h4 id="onboarding-subtitle" class="text-xs font-bold text-blue-400 mt-0.5"></h4>
+          <p id="onboarding-desc" class="text-xs text-slate-300 leading-relaxed mt-2.5"></p>
         </div>
       </div>
-      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
-        <button id="onboarding-btn-prev" type="button" onclick="window.prevOnboardingStep()" class="py-2.5 px-3.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all cursor-pointer">
+      <div class="pt-3 border-t border-slate-800 flex items-center gap-2">
+        <button id="onboarding-btn-prev" type="button" onclick="window.prevOnboardingStep()" class="py-2.5 px-3.5 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-slate-200 transition-all cursor-pointer">
           Back
         </button>
-        <button id="onboarding-btn-next" type="button" onclick="window.nextOnboardingStep()" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow-md active:scale-[0.98] transition-all cursor-pointer text-center">
+        <button id="onboarding-btn-next" type="button" onclick="window.nextOnboardingStep()" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/30 active:scale-[0.98] transition-all cursor-pointer text-center">
           Next
         </button>
       </div>
