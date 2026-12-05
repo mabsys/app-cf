@@ -1,16 +1,16 @@
-// js/components/onboarding.js (0512_R109)
+// js/components/onboarding.js (0512_R110)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
 const ONBOARDING_STORAGE_KEY = 'certifly_onboarding_completed_v1';
 
-// Demo Payloads injected during Step 2 (Validity Radar)
+// Sample Demo Data Payload injected during CAAM & MAB tour steps
 const DEMO_CAAM_PAYLOAD = {
   scanTime: "08:00 (Demo)",
-  pilotDetails: { name: "Capt.Obvious", licenceNo: "78747" },
+  pilotDetails: { name: "Capt. Demo Pilot", licenceNo: "MAL.PEL.99999" },
   qualifications: [
     { name: "Medical Class 1", dateText: "15 JAN 2027", daysRemaining: 42, status: "WARNING" },
-    { name: "B787 Rating", dateText: "30 JUN 2027", daysRemaining: 180, status: "VALID" }
+    { name: "A330 PPC Rating", dateText: "30 JUN 2027", daysRemaining: 180, status: "VALID" }
   ]
 };
 
@@ -24,44 +24,120 @@ export const CERTIFLY_ONBOARDING_PIPELINE = [
     stepId: 'welcome',
     title: 'Welcome to CertiFly',
     subtitle: 'Flight Crew Compliance Suite',
-    description: 'Your supplementary tool for license & e-attestation compliance. Let\'s quickly explore the key feature modules on screen.',
-    targetId: null, // Centered Welcome Modal
-    targetParent: false,
+    description: 'Your supplementary tool for license & e-attestation compliance. Let\'s explore the interactive features step-by-step.',
+    targetId: null,
     dockTab: null,
-    actionText: 'Start Feature Tour'
+    actionText: 'Start Interactive Tour'
+  },
+  // Step 2 Series - Dashboard & Credentials
+  {
+    stepId: 'dock-dashboard',
+    title: 'Dashboard & Credentials Hub',
+    subtitle: 'Central Compliance Radar',
+    description: 'Houses licence, attestation and passport details for personal reference.',
+    targetId: 'dock-dashboard-btn',
+    dockTab: 'dashboard',
+    actionText: 'Next: Overview'
   },
   {
-    stepId: 'validity-dashboard',
-    title: 'Validity & Currency Tracking',
-    subtitle: 'Licence & Attestation Monitoring',
-    description: 'Real-time validity rings track Medical Class 1, PPC ratings, and Recurrent training windows with automatic color-coded warning badges (shown here with sample demo data).',
-    targetId: 'overview-hero-container', // 3D Hero Validity Radar Card in Dashboard
-    targetParent: false,
-    fallbackId: 'dashboard-view',
+    stepId: 'overview-tab',
+    title: 'Overview Radar',
+    subtitle: 'Visual Credential Summary',
+    description: 'Where all your credentials are visually represented for quick review.',
+    targetId: 'res-tab-btn-overview',
+    clickTargetId: 'res-tab-btn-overview',
+    dockTab: 'dashboard',
+    actionText: 'Next: CAAM Licence'
+  },
+  {
+    stepId: 'caam-licence',
+    title: 'CAAM Licence Validity',
+    subtitle: 'Digital Licence & Validities',
+    description: 'Your stored digital licence details and validities (shown here with sample demo data).',
+    targetId: 'res-tab-btn-caam',
+    clickTargetId: 'res-tab-btn-caam',
+    dockTab: 'dashboard',
+    actionText: 'Next: MAB Attestation'
+  },
+  {
+    stepId: 'mab-attestation',
+    title: 'MAB E-Attestation',
+    subtitle: 'Attestation Currency & Validity',
+    description: 'Your stored e-attestation currency and validity (shown here with sample demo data).',
+    targetId: 'res-tab-btn-mab',
+    clickTargetId: 'res-tab-btn-mab',
     dockTab: 'dashboard',
     actionText: 'Next: Scan Hub'
   },
+  // Step 3 Series - Scan Hub
   {
-    stepId: 'scan-hub',
-    title: 'Scan Hub & My QR',
-    subtitle: 'Camera Scanning & Offline Backup Badge',
-    description: 'The Scan Hub lets you instantly scan crew eCLIPSE QR attestations (Camera) or display your own offline backup QR badge (My QR) for ramp inspections.',
-    targetId: 'tab-camera-btn', // Targets Camera / My QR Tab Strip
-    targetParent: true, // Elevates the tab strip container (Camera + My QR buttons)
-    fallbackId: 'scanner-view',
-    dockTab: 'scanner', // Switches directly to Scanner View
-    actionText: 'Next: Duty Tools'
+    stepId: 'dock-scan',
+    title: 'Scan Hub',
+    subtitle: 'QR Scanning & Display Center',
+    description: 'Main hub for all QR code scanning and displays.',
+    targetId: 'dock-scan-btn',
+    dockTab: 'scanner',
+    actionText: 'Next: Camera Scan'
   },
   {
-    stepId: 'fdp-tools',
-    title: 'Compliance & Legality Tools',
-    subtitle: 'Supplementary calculators based on CADs and OM-A',
-    description: 'Interactive 3D tool cards calculate Max FDP, Case A/B Standby deductions, and On-Chocks cutoffs. Tap or flip cards to reveal live calculations and audit trails.',
-    targetId: 'card-wrapper-cat-a', // 3D Calculator Deck Wrapper in Tools View
-    targetParent: false,
-    fallbackId: 'tools-view',
-    dockTab: 'tools', // Switches directly to Tools View
-    actionText: 'Finish Tour'
+    stepId: 'scan-camera',
+    title: 'Camera Scanner',
+    subtitle: 'Live QR Attestation Decoder',
+    description: 'Point the camera to any legit digital licence QR code to scan.',
+    targetId: 'tab-camera-btn',
+    clickTargetId: 'tab-camera-btn',
+    dockTab: 'scanner',
+    actionText: 'Next: Scan Photo'
+  },
+  {
+    stepId: 'scan-photo',
+    title: 'Scan Photo Album',
+    subtitle: 'QR Import from Image File',
+    description: 'You can also scan digital licence QR code from photo album.',
+    targetId: 'upload-qr-btn',
+    clickTargetId: 'tab-camera-btn',
+    dockTab: 'scanner',
+    actionText: 'Next: My QR Badge'
+  },
+  {
+    stepId: 'scan-myqr',
+    title: 'My Backup QR',
+    subtitle: 'In-App Offline QR Generation',
+    description: 'A backup in-app generated QR code of your digital licence.',
+    targetId: 'tab-qrpass-btn',
+    clickTargetId: 'tab-qrpass-btn',
+    dockTab: 'scanner',
+    actionText: 'Next: Compliance Tools'
+  },
+  // Step 4 Series - Tools
+  {
+    stepId: 'dock-tools',
+    title: 'Compliance & Duty Tools',
+    subtitle: 'Flight Crew Calculators',
+    description: 'Handy calculators for quick compliance checking.',
+    targetId: 'dock-tools-btn',
+    dockTab: 'tools',
+    actionText: 'Next: Date Calculators'
+  },
+  {
+    stepId: 'tools-date',
+    title: 'Date-Centric Calculators',
+    subtitle: 'Validity & Recency (Category A)',
+    description: 'Some essential validity and recency calculators for reference.',
+    targetId: 'cat-tab-qualifications',
+    clickTargetId: 'cat-tab-qualifications',
+    dockTab: 'tools',
+    actionText: 'Next: Time Calculators'
+  },
+  {
+    stepId: 'tools-time',
+    title: 'Time-Centric Calculators',
+    subtitle: 'FDP, Standby & Rest (Category B)',
+    description: 'Few essential time-centric compliance calculators for quick reference.',
+    targetId: 'cat-tab-dutyrest',
+    clickTargetId: 'cat-tab-dutyrest',
+    dockTab: 'tools',
+    actionText: 'Finish Tour & Setup'
   }
 ];
 
@@ -77,6 +153,94 @@ export function initOnboardingCheck() {
 export function startOnboardingTour() {
   currentStepIndex = 0;
   executeStep(currentStepIndex);
+}
+
+function executeStep(index) {
+  const step = CERTIFLY_ONBOARDING_PIPELINE[index];
+  if (!step) {
+    completeOnboarding();
+    return;
+  }
+
+  // 1. Clear previous element highlights & parent container elevations
+  clearHighlights();
+
+  // 2. Perform view navigation & tab click actions
+  navigateToStepState(step);
+
+  // 3. Render modal and spotlight target element
+  setTimeout(() => {
+    highlightTargetContentElement(step.targetId);
+    renderModalUI(step, index);
+  }, 220);
+}
+
+export function nextOnboardingStep() {
+  currentStepIndex++;
+  if (currentStepIndex >= CERTIFLY_ONBOARDING_PIPELINE.length) {
+    completeOnboarding();
+  } else {
+    executeStep(currentStepIndex);
+  }
+}
+
+export function prevOnboardingStep() {
+  if (currentStepIndex > 0) {
+    currentStepIndex--;
+    executeStep(currentStepIndex);
+  }
+}
+
+export function completeOnboarding() {
+  // 1. Persist completed state
+  localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+
+  // 2. Clear highlights & restore clean user data
+  clearHighlights();
+  clearDemoData();
+
+  // 3. Hide onboarding modal
+  const modal = document.getElementById('efb-onboarding-modal');
+  if (modal) modal.classList.add('hidden');
+
+  // 4. Actionable Credentials Handoff: Switch directly to Menu -> Open Profile / My Credentials Sub-Menu
+  navigateToTab('menu');
+  setTimeout(() => {
+    const nav = document.querySelector('[data-target="pane-profile"]');
+    if (nav && typeof nav.click === 'function') {
+      nav.click();
+    }
+    const credBtn = document.getElementById('btn-menu-credentials') || document.getElementById('credentials-section-card');
+    if (credBtn) {
+      credBtn.classList.add('ring-4', 'ring-emerald-500', 'ring-offset-2', 'ring-offset-slate-900', 'transition-all');
+      setTimeout(() => credBtn.classList.remove('ring-4', 'ring-emerald-500', 'ring-offset-2', 'ring-offset-slate-900'), 2500);
+    }
+  }, 250);
+}
+
+function navigateToStepState(step) {
+  // 1. Switch Dock Tab if needed
+  if (step.dockTab) {
+    navigateToTab(step.dockTab);
+  }
+
+  // 2. Trigger subtab click action
+  if (step.clickTargetId) {
+    const btn = document.getElementById(step.clickTargetId);
+    if (btn && typeof btn.click === 'function') {
+      btn.click();
+    }
+  }
+
+  // 3. Safely stop live scanner during camera tour step to avoid battery drain & camera locks
+  if (step.stepId === 'scan-camera' && typeof window.stopScanner === 'function') {
+    window.stopScanner();
+  }
+
+  // 4. Inject Demo Data when viewing CAAM or MAB steps
+  if (step.stepId === 'caam-licence' || step.stepId === 'mab-attestation' || step.stepId === 'overview-tab') {
+    injectDemoData();
+  }
 }
 
 function navigateToTab(tabName) {
@@ -99,69 +263,7 @@ function navigateToTab(tabName) {
     const btn = document.getElementById('dock-menu-btn');
     if (btn) btn.click();
     else if (typeof window.openMenu === 'function') window.openMenu();
-    else if (typeof window.showView === 'function') window.showView('history-view');
   }
-}
-
-function executeStep(index) {
-  const step = CERTIFLY_ONBOARDING_PIPELINE[index];
-  if (!step) {
-    completeOnboarding();
-    return;
-  }
-
-  // 1. Clear previous element highlights & parent container elevations
-  clearHighlights();
-
-  // 2. Switch view tab cleanly using dock trigger / showView engine
-  if (step.dockTab) {
-    navigateToTab(step.dockTab);
-  }
-
-  // 3. Inject Demo Data when viewing Validity Radar Step
-  if (step.stepId === 'validity-dashboard') {
-    injectDemoData();
-  }
-
-  // 4. Position Modal and Highlight Specific In-Page Feature Content Element after layout settles
-  setTimeout(() => {
-    highlightTargetContentElement(step.targetId, step.fallbackId, step.targetParent);
-    renderModalUI(step, index);
-  }, 200);
-}
-
-export function nextOnboardingStep() {
-  currentStepIndex++;
-  if (currentStepIndex >= CERTIFLY_ONBOARDING_PIPELINE.length) {
-    completeOnboarding();
-  } else {
-    executeStep(currentStepIndex);
-  }
-}
-
-export function completeOnboarding() {
-  // 1. Persist completed state
-  localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
-
-  // 2. Clear highlights & restore clean user data
-  clearHighlights();
-  clearDemoData();
-
-  // 3. Hide onboarding modal
-  const modal = document.getElementById('efb-onboarding-modal');
-  if (modal) modal.classList.add('hidden');
-
-  // 4. Handoff: Switch directly to Credentials / Menu screen
-  navigateToTab('menu');
-
-  // Highlight Credentials section CTA
-  setTimeout(() => {
-    const credBtn = document.getElementById('btn-menu-credentials') || document.getElementById('credentials-section-card');
-    if (credBtn) {
-      credBtn.classList.add('ring-4', 'ring-emerald-500', 'ring-offset-2', 'ring-offset-slate-900', 'transition-all');
-      setTimeout(() => credBtn.classList.remove('ring-4', 'ring-emerald-500', 'ring-offset-2', 'ring-offset-slate-900'), 2500);
-    }
-  }, 300);
 }
 
 function injectDemoData() {
@@ -178,46 +280,33 @@ function clearDemoData() {
   }
 }
 
-function highlightTargetContentElement(targetId, fallbackId, targetParent = false) {
+function highlightTargetContentElement(targetId) {
   if (!targetId) return;
 
-  let elem = document.getElementById(targetId);
-  if (!elem && fallbackId) {
-    elem = document.getElementById(fallbackId);
-  }
-
+  const elem = document.getElementById(targetId);
   if (elem) {
-    // If targetParent is requested, elevate and highlight the parent container (e.g. Tab Bar containing Camera & My QR)
-    if (targetParent && elem.parentElement) {
-      elem = elem.parentElement;
-    }
-
-    // 1. Elevate parent app view container (#dashboard-view, #scanner-view, #tools-view) above backdrop overlay (9990)
+    // 1. Elevate parent app view container above backdrop (9990) but below target element (9995)
     const parentView = elem.closest('.app-view') || elem.closest('#persistent-dock') || elem.parentElement;
     if (parentView) {
       parentView.dataset.onboardingParentElevated = "true";
       parentView.dataset.origZ = parentView.style.zIndex || '';
-      parentView.dataset.origPos = parentView.style.position || '';
       parentView.style.position = 'relative';
-      parentView.style.zIndex = '9995'; // High z-index above backdrop (9990)
+      parentView.style.zIndex = '9992';
     }
 
-    // 2. Save original element styling
-    elem.dataset.onboardingOriginalZ = elem.style.zIndex || '';
-    elem.dataset.onboardingOriginalPos = elem.style.position || '';
-
-    // 3. Set relative positioning & z-9996 elevation
+    // 2. Elevate target element to z-index: 9995 with glowing blue spotlight
+    elem.dataset.origZ = elem.style.zIndex || '';
+    elem.dataset.origPos = elem.style.position || '';
     elem.style.position = 'relative';
-    elem.style.zIndex = '9996';
+    elem.style.zIndex = '9995';
 
-    // 4. Add glowing highlight outline & 3D shadow effect
     elem.classList.add(
       'ring-4',
       'ring-blue-500',
       'ring-offset-4',
       'ring-offset-slate-900',
-      'scale-[1.02]',
-      'shadow-[0_0_40px_rgba(59,130,246,0.95)]',
+      'scale-[1.03]',
+      'shadow-[0_0_35px_rgba(59,130,246,0.9)]',
       'transition-all',
       'duration-300'
     );
@@ -226,22 +315,20 @@ function highlightTargetContentElement(targetId, fallbackId, targetParent = fals
 }
 
 function clearHighlights() {
-  // Restore highlighted elements
   document.querySelectorAll('[data-onboarding-highlighted="true"]').forEach(elem => {
     elem.classList.remove(
       'ring-4',
       'ring-blue-500',
       'ring-offset-4',
       'ring-offset-slate-900',
-      'scale-[1.02]',
-      'shadow-[0_0_40px_rgba(59,130,246,0.95)]'
+      'scale-[1.03]',
+      'shadow-[0_0_35px_rgba(59,130,246,0.9)]'
     );
-    elem.style.zIndex = elem.dataset.onboardingOriginalZ || '';
-    elem.style.position = elem.dataset.onboardingOriginalPos || '';
+    elem.style.zIndex = elem.dataset.origZ || '';
+    elem.style.position = elem.dataset.origPos || '';
     delete elem.dataset.onboardingHighlighted;
   });
 
-  // Restore parent view container elevations
   document.querySelectorAll('[data-onboarding-parent-elevated="true"]').forEach(parent => {
     parent.style.zIndex = parent.dataset.origZ || '';
     parent.style.position = parent.dataset.origPos || '';
@@ -256,30 +343,39 @@ function renderModalUI(step, index) {
     document.body.appendChild(modal);
   }
 
-  // Set top-level modal wrapper z-index explicitly to 9990 via inline style to guarantee overlay covers all app views & bento grid boxes
-  modal.style.zIndex = '9990';
-
-  // Dynamic Adaptive Placement: Step 1 centered with backdrop blur; Steps 2-4 placed smartly without blur to keep content crisp
+  // Positioning: Ensure step card anchors dynamically to keep target content 100% visible
   if (step.stepId === 'welcome') {
-    modal.className = 'fixed inset-0 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md select-none transition-all';
-  } else if (step.stepId === 'validity-dashboard') {
-    // Anchor modal to BOTTOM of screen so top 3D Hero Validity Radar Card (#overview-hero-container) is 100% visible
-    modal.className = 'fixed inset-0 flex items-end justify-center p-4 pb-20 sm:pb-24 bg-slate-950/50 select-none transition-all';
-  } else if (step.stepId === 'scan-hub') {
-    // Anchor modal to BOTTOM of screen so top Camera / My QR Tab Strip & Reticle View are 100% visible
-    modal.className = 'fixed inset-0 flex items-end justify-center p-4 pb-20 sm:pb-24 bg-slate-950/50 select-none transition-all';
-  } else if (step.stepId === 'fdp-tools') {
-    // Anchor modal to TOP of screen so middle 3D Tool Calculator Deck (#card-wrapper-cat-a) is 100% visible
-    modal.className = 'fixed inset-0 flex items-start justify-center p-4 pt-10 sm:pt-14 bg-slate-950/50 select-none transition-all';
+    modal.style.alignItems = 'center';
+    modal.style.justifyContent = 'center';
+    modal.style.paddingBottom = '0';
+  } else if (step.dockTab === 'scanner' || step.stepId.startsWith('tools-')) {
+    modal.style.alignItems = 'flex-start';
+    modal.style.justifyContent = 'center';
+    modal.style.paddingTop = '3.5rem';
+    modal.style.paddingBottom = '0';
   } else {
-    modal.className = 'fixed inset-0 flex items-center justify-center p-4 bg-slate-950/60 select-none transition-all';
+    modal.style.alignItems = 'flex-end';
+    modal.style.justifyContent = 'center';
+    modal.style.paddingBottom = '5.5rem';
+    modal.style.paddingTop = '0';
   }
 
-  document.getElementById('onboarding-step-count').textContent = `${index + 1} of ${CERTIFLY_ONBOARDING_PIPELINE.length}`;
+  // Header & Step Counter
+  document.getElementById('onboarding-step-count').textContent = `STEP ${index + 1} OF ${CERTIFLY_ONBOARDING_PIPELINE.length}`;
   document.getElementById('onboarding-title').textContent = step.title;
   document.getElementById('onboarding-subtitle').textContent = step.subtitle;
   document.getElementById('onboarding-desc').textContent = step.description;
   document.getElementById('onboarding-btn-next').textContent = step.actionText;
+
+  // Previous Button state
+  const prevBtn = document.getElementById('onboarding-btn-prev');
+  if (prevBtn) {
+    if (index === 0) {
+      prevBtn.classList.add('hidden');
+    } else {
+      prevBtn.classList.remove('hidden');
+    }
+  }
 
   modal.classList.remove('hidden');
 }
@@ -287,23 +383,31 @@ function renderModalUI(step, index) {
 function createModalDOM() {
   const container = document.createElement('div');
   container.id = 'efb-onboarding-modal';
-  container.style.zIndex = '9990';
-  container.className = 'fixed inset-0 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md select-none transition-all';
+  // Absolute top z-index (999999) & fixed pointer shield blocking all background interactions
+  container.style.cssText = 'position: fixed; inset: 0; z-index: 999999; pointer-events: auto; display: flex; align-items: center; justify-content: center; p: 1rem; transition: all 0.2s ease;';
+
   container.innerHTML = `
-    <div id="onboarding-card-box" style="z-index: 9999; position: relative;" class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between transition-all">
+    <!-- Background Pointer Shield (Blocks click-through to app elements & EFB modals) -->
+    <div id="onboarding-backdrop-shield" style="position: absolute; inset: 0; background-color: rgba(15, 23, 42, 0.6); backdrop-filter: blur(2px); z-index: 999990; pointer-events: auto;"></div>
+
+    <!-- Onboarding Card Box (z-index: 999999 guarantees top position above all bento cards) -->
+    <div id="onboarding-card-box" style="position: relative; z-index: 999999; pointer-events: auto;" class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 shadow-2xl flex flex-col justify-between transition-all select-none">
       <div>
-        <div class="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-          <span id="onboarding-step-count" class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 uppercase tracking-widest">1 of 4</span>
-          <button type="button" onclick="window.completeOnboarding()" class="text-xs font-semibold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">Skip Tour</button>
+        <div class="flex items-center justify-between pb-2.5 border-b border-slate-100 dark:border-slate-800">
+          <span id="onboarding-step-count" class="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest"></span>
+          <button type="button" onclick="window.completeOnboarding()" class="text-xs font-bold text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">Skip Tour</button>
         </div>
-        <div class="my-4">
+        <div class="my-3.5">
           <h3 id="onboarding-title" class="text-base font-black text-slate-900 dark:text-white tracking-tight"></h3>
           <h4 id="onboarding-subtitle" class="text-xs font-bold text-blue-600 dark:text-blue-400 mt-0.5"></h4>
           <p id="onboarding-desc" class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mt-2.5"></p>
         </div>
       </div>
-      <div class="pt-2 border-t border-slate-100 dark:border-slate-800">
-        <button id="onboarding-btn-next" type="button" onclick="window.nextOnboardingStep()" class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow-md active:scale-[0.98] transition-all cursor-pointer text-center">
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
+        <button id="onboarding-btn-prev" type="button" onclick="window.prevOnboardingStep()" class="py-2.5 px-3.5 rounded-xl text-xs font-extrabold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all cursor-pointer">
+          Back
+        </button>
+        <button id="onboarding-btn-next" type="button" onclick="window.nextOnboardingStep()" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-extrabold bg-blue-600 hover:bg-blue-500 text-white shadow-md active:scale-[0.98] transition-all cursor-pointer text-center">
           Next
         </button>
       </div>
@@ -312,10 +416,11 @@ function createModalDOM() {
   return container;
 }
 
-// Bind to global window object for inline onclick handlers & external app triggers
+// Global Window Bindings
 if (typeof window !== 'undefined') {
   window.initOnboardingCheck = initOnboardingCheck;
   window.startOnboardingTour = startOnboardingTour;
   window.nextOnboardingStep = nextOnboardingStep;
+  window.prevOnboardingStep = prevOnboardingStep;
   window.completeOnboarding = completeOnboarding;
 }
