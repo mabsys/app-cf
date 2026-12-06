@@ -237,6 +237,14 @@
 .driver-overlay-animated,
 svg.driver-overlay,
 svg.driver-overlay path {
-  fill-opacity: 0.2 !important;
+  fill-opacity: 0.5 !important;
   opacity: 1.0 !important;
+}
+
+.certifly-driver-popover button:focus,
+.certifly-driver-popover button:focus-visible,
+.certifly-driver-popover button:active {
+  outline: none !important;
+  box-shadow: none !important;
+  -webkit-tap-highlight-color: transparent !important;
 }
