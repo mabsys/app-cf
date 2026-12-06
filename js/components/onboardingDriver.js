@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R114)
+// js/components/onboardingDriver.js (0512_R115)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -173,7 +173,8 @@ function injectDriverMobileStyles() {
 }
 
 /**
- * Ensures a proper 'Skip Tour' button exists in the popover footer preceding the 'Back' button.
+ * Ensures a proper 'Skip Tour' button exists in the popover footer preceding the 'Back' button,
+ * and suppresses the 'Skip Tour' button on the final 'Tour Complete' step.
  */
 function updateSkipButtonInPopover() {
   const popover = document.querySelector('.certifly-driver-popover');
@@ -182,14 +183,32 @@ function updateSkipButtonInPopover() {
   const navBtns = popover.querySelector('.driver-popover-navigation-btns');
   if (!navBtns) return;
 
-  const closeBtn = navBtns.querySelector('.driver-popover-close-btn');
-  const nextBtn = navBtns.querySelector('.driver-popover-next-btn');
-  const isFinalStep = closeBtn && closeBtn.offsetWidth > 0 && (!nextBtn || nextBtn.offsetHeight === 0 || nextBtn.style.display === 'none');
+  // Determine if current step is the final step
+  let isFinalStep = false;
+  if (driverInstance) {
+    if (typeof driverInstance.isLastStep === 'function') {
+      isFinalStep = driverInstance.isLastStep();
+    } else if (typeof driverInstance.getActiveIndex === 'function') {
+      isFinalStep = driverInstance.getActiveIndex() === 11;
+    }
+  }
+
+  if (!isFinalStep) {
+    const nextBtn = navBtns.querySelector('.driver-popover-next-btn');
+    const closeBtn = navBtns.querySelector('.driver-popover-close-btn');
+    const btnText = ((nextBtn ? nextBtn.innerText : '') + ' ' + (closeBtn ? closeBtn.innerText : '')).toLowerCase();
+    if (btnText.includes('finish') || btnText.includes('done') || btnText.includes('complete')) {
+      isFinalStep = true;
+    }
+  }
 
   let skipBtn = navBtns.querySelector('.driver-popover-skip-btn');
 
+  // On the final step ("Tour Complete"), remove Skip Tour button as "Finish Tour" handles completion
   if (isFinalStep) {
-    if (skipBtn) skipBtn.remove();
+    if (skipBtn) {
+      skipBtn.remove();
+    }
     return;
   }
 
