@@ -1,9 +1,10 @@
-// js/components/onboardingDriver.js (0512_R101)
+// js/components/onboardingDriver.js (0512_R102)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
 const ONBOARDING_STORAGE_KEY = 'certifly_onboarding_completed_v1';
 let driverInstance = null;
+let isTourPausedForSetup = false;
 
 /**
  * Resolves the Driver.js constructor from ESM import or global IIFE window bindings
@@ -26,20 +27,24 @@ function getDriverConstructor() {
 export function initOnboardingCheck() {
   const isDone = localStorage.getItem(ONBOARDING_STORAGE_KEY);
   if (!isDone) {
-    setTimeout(() => startAppTour(), 600);
+    setTimeout(() => startAppTour(0), 600);
   }
 }
 
 /**
  * Main 11-step interactive app walkthrough powered by Driver.js
+ * @param {number} startIndex Optional starting step index (0-based)
  */
-export function startAppTour() {
+export function startAppTour(startIndex = 0) {
   const driverFn = getDriverConstructor();
 
   if (!driverFn) {
     console.warn('[CertiFly Onboarding] Driver.js library not detected on window or import.');
     return;
   }
+
+  // Clear any existing emerald pulse rings when launching tour
+  clearEmeraldPulse();
 
   driverInstance = driverFn({
     showProgress: true,
@@ -50,7 +55,7 @@ export function startAppTour() {
     prevBtnText: 'Back',
     popoverClass: 'certifly-driver-popover shadow-2xl rounded-2xl border-2 border-blue-500/50',
     steps: [
-      // Step 1: Welcome & Setup Readiness
+      // Step 1: Welcome & Setup Readiness (Index 0)
       {
         element: null,
         popover: {
@@ -60,12 +65,22 @@ export function startAppTour() {
         }
       },
 
-      // Step 2: Action-Gated Credentials Setup Handoff
+      // Step 2: Action-Gated Credentials Setup Handoff (Index 1)
       {
         element: '#btn-menu-credentials',
         popover: {
           title: 'Step 1: Save Your Credentials',
-          description: 'We have opened My Credentials for you. Please scan or upload your licence and attestation to populate your live Dashboard.',
+          description: `
+            <div class="space-y-2.5">
+              <p>We have navigated you to <strong>My Credentials</strong>. Please scan or upload your licence & attestation to populate your live Dashboard.</p>
+              <div class="pt-1">
+                <button type="button" onclick="window.pauseTourForCredentials()" class="w-full py-2.5 px-3 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+                  <span>Fill Credentials Now</span>
+                  <span>➔</span>
+                </button>
+              </div>
+            </div>
+          `,
           side: 'bottom',
           align: 'center'
         },
@@ -78,7 +93,7 @@ export function startAppTour() {
         }
       },
 
-      // Step 3: Dashboard Overview Radar & Bento Cards
+      // Step 3: Dashboard Overview Radar & Bento Cards (Index 2)
       {
         element: '#res-tab-btn-overview',
         popover: {
@@ -96,7 +111,7 @@ export function startAppTour() {
         }
       },
 
-      // Step 4: CAAM Digital Licence Pill
+      // Step 4: CAAM Digital Licence Pill (Index 3)
       {
         element: '#res-tab-btn-caam',
         popover: {
@@ -114,7 +129,7 @@ export function startAppTour() {
         }
       },
 
-      // Step 5: MAB E-Attestation Pill
+      // Step 5: MAB E-Attestation Pill (Index 4)
       {
         element: '#res-tab-btn-mab',
         popover: {
@@ -132,7 +147,7 @@ export function startAppTour() {
         }
       },
 
-      // Step 6: Scan Hub - Camera Scanner (Halt Video Stream)
+      // Step 6: Scan Hub - Camera Scanner (Halt Video Stream) (Index 5)
       {
         element: '#tab-camera-btn',
         popover: {
@@ -151,7 +166,7 @@ export function startAppTour() {
         }
       },
 
-      // Step 7: Scan Photo Album Button
+      // Step 7: Scan Photo Album Button (Index 6)
       {
         element: '#upload-qr-btn',
         popover: {
@@ -166,7 +181,7 @@ export function startAppTour() {
         }
       },
 
-      // Step 8: My Backup QR Pill
+      // Step 8: My Backup QR Pill (Index 7)
       {
         element: '#tab-qrpass-btn',
         popover: {
@@ -184,7 +199,7 @@ export function startAppTour() {
         }
       },
 
-      // Step 9: Tools Dock Button
+      // Step 9: Tools Dock Button (Index 8)
       {
         element: '#dock-tools-btn',
         popover: {
@@ -198,7 +213,7 @@ export function startAppTour() {
         }
       },
 
-      // Step 10: Date-Centric Calculators Pill (Category A)
+      // Step 10: Date-Centric Calculators Pill (Category A) (Index 9)
       {
         element: '#cat-tab-qualifications',
         popover: {
@@ -216,7 +231,7 @@ export function startAppTour() {
         }
       },
 
-      // Step 10b: Time-Centric Calculators Pill (Category B)
+      // Step 10b: Time-Centric Calculators Pill (Category B) (Index 10)
       {
         element: '#cat-tab-dutyrest',
         popover: {
@@ -234,7 +249,7 @@ export function startAppTour() {
         }
       },
 
-      // Step 11: Finish & Thank You
+      // Step 11: Finish & Thank You (Index 11)
       {
         element: null,
         popover: {
@@ -247,10 +262,75 @@ export function startAppTour() {
 
     onDestroyed: () => {
       localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+      isTourPausedForSetup = false;
     }
   });
 
-  driverInstance.drive();
+  if (typeof driverInstance.drive === 'function') {
+    driverInstance.drive(startIndex);
+  }
+}
+
+/**
+ * Pauses the Driver.js tour in Step 2 so the pilot has a clean, un-obscured form to enter credentials
+ */
+export function pauseTourForCredentials() {
+  isTourPausedForSetup = true;
+
+  if (driverInstance && typeof driverInstance.destroy === 'function') {
+    driverInstance.destroy();
+  }
+
+  // 1. Ensure Menu -> My Credentials view is active
+  navigateToTab('menu');
+  setTimeout(() => {
+    const navProfile = document.querySelector('[data-target="pane-profile"]');
+    if (navProfile && typeof navProfile.click === 'function') navProfile.click();
+  }, 100);
+
+  // 2. Add glowing emerald focus ring to Credentials section card or button
+  setTimeout(() => {
+    const target = document.getElementById('btn-menu-credentials') || document.getElementById('pane-profile') || document.getElementById('credentials-section-card');
+    if (target) {
+      target.classList.add('ring-4', 'ring-emerald-500', 'ring-offset-4', 'ring-offset-slate-900', 'animate-pulse', 'transition-all', 'duration-500');
+      target.dataset.onboardingEmeraldPulse = 'true';
+    }
+  }, 300);
+
+  // 3. Display non-blocking feedback toast
+  if (typeof window.showToast === 'function') {
+    window.showToast('Tour paused. Enter & save your credentials below to resume!', 'info');
+  }
+}
+
+/**
+ * Resumes tour at Step 3 (Overview Radar on Dashboard) after credentials are saved
+ */
+export function resumeTourAfterCredentialsSaved() {
+  clearEmeraldPulse();
+
+  if (isTourPausedForSetup) {
+    isTourPausedForSetup = false;
+    // Resume tour at Step 3 (Index 2: Overview Radar on Dashboard)
+    setTimeout(() => {
+      startAppTour(2);
+    }, 350);
+  } else if (driverInstance && typeof driverInstance.isActive === 'function' && driverInstance.isActive()) {
+    driverInstance.moveNext();
+  } else {
+    // If called outside active tour state, start tour at Step 3 directly
+    startAppTour(2);
+  }
+}
+
+/**
+ * Clears emerald pulse ring formatting
+ */
+function clearEmeraldPulse() {
+  document.querySelectorAll('[data-onboarding-emerald-pulse="true"]').forEach(elem => {
+    elem.classList.remove('ring-4', 'ring-emerald-500', 'ring-offset-4', 'ring-offset-slate-900', 'animate-pulse');
+    delete elem.dataset.onboardingEmeraldPulse;
+  });
 }
 
 /**
@@ -279,19 +359,11 @@ function navigateToTab(tabName) {
   }
 }
 
-/**
- * External hook to resume tour after pilot saves credentials in Step 2
- */
-export function resumeTourAfterCredentialsSaved() {
-  if (driverInstance && typeof driverInstance.moveNext === 'function') {
-    driverInstance.moveNext();
-  }
-}
-
 // Global window bindings for inline triggers and DevTools testing
 if (typeof window !== 'undefined') {
   window.initOnboardingCheck = initOnboardingCheck;
   window.startAppTour = startAppTour;
   window.startOnboardingTour = startAppTour; // Legacy alias compatibility
+  window.pauseTourForCredentials = pauseTourForCredentials;
   window.resumeTourAfterCredentialsSaved = resumeTourAfterCredentialsSaved;
 }
