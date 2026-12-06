@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R106)
+// js/components/onboardingDriver.js (0512_R107)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -81,7 +81,7 @@ export function startAppTour(startIndex = 0) {
     doneBtnText: 'Finish Tour',
     nextBtnText: 'Next',
     prevBtnText: 'Back',
-    popoverClass: 'certifly-driver-popover shadow-2xl rounded-2xl border-2 border-blue-500/50',
+    popoverClass: 'certifly-driver-popover shadow-2xl rounded-2xl border-2 border-blue-500/50 bg-slate-900 text-white p-4',
     steps: [
       // Step 1: Welcome & Setup Readiness (Index 0)
       {
@@ -212,10 +212,16 @@ export function startAppTour(startIndex = 0) {
         },
         onHighlightStarted: () => {
           navigateToTab('scanner');
-          if (typeof window.stopScanner === 'function') window.stopScanner();
           setTimeout(() => {
+            // Visually highlight camera tab without invoking btn.click() (which triggers startScanner() & camera permissions)
             const btn = document.getElementById('tab-camera-btn');
-            if (btn && typeof btn.click === 'function') btn.click();
+            if (btn) {
+              const subTabs = document.querySelectorAll('.scanner-tab-btn');
+              subTabs.forEach(t => t.classList.remove('bg-blue-600', 'text-white'));
+              btn.classList.add('bg-blue-600', 'text-white');
+            }
+            // Safely halt any existing live video stream
+            if (typeof window.stopScanner === 'function') window.stopScanner();
           }, 150);
         }
       },
