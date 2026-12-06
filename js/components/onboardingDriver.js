@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R102)
+// js/components/onboardingDriver.js (0512_R103)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -42,9 +42,6 @@ export function startAppTour(startIndex = 0) {
     console.warn('[CertiFly Onboarding] Driver.js library not detected on window or import.');
     return;
   }
-
-  // Clear any existing emerald pulse rings when launching tour
-  clearEmeraldPulse();
 
   driverInstance = driverFn({
     showProgress: true,
@@ -272,7 +269,8 @@ export function startAppTour(startIndex = 0) {
 }
 
 /**
- * Pauses the Driver.js tour in Step 2 so the pilot has a clean, un-obscured form to enter credentials
+ * Pauses the Driver.js tour in Step 2 so the pilot has a clean, un-obscured form to enter credentials.
+ * NOTE: All pulsating animations on the menu pane have been removed.
  */
 export function pauseTourForCredentials() {
   isTourPausedForSetup = true;
@@ -281,56 +279,62 @@ export function pauseTourForCredentials() {
     driverInstance.destroy();
   }
 
-  // 1. Ensure Menu -> My Credentials view is active
+  // 1. Switch to Menu -> My Credentials view smoothly (No pulse animation applied)
   navigateToTab('menu');
   setTimeout(() => {
     const navProfile = document.querySelector('[data-target="pane-profile"]');
     if (navProfile && typeof navProfile.click === 'function') navProfile.click();
   }, 100);
 
-  // 2. Add glowing emerald focus ring to Credentials section card or button
-  setTimeout(() => {
-    const target = document.getElementById('btn-menu-credentials') || document.getElementById('pane-profile') || document.getElementById('credentials-section-card');
-    if (target) {
-      target.classList.add('ring-4', 'ring-emerald-500', 'ring-offset-4', 'ring-offset-slate-900', 'animate-pulse', 'transition-all', 'duration-500');
-      target.dataset.onboardingEmeraldPulse = 'true';
-    }
-  }, 300);
-
-  // 3. Display non-blocking feedback toast
+  // 2. Display clean non-blocking feedback toast
   if (typeof window.showToast === 'function') {
     window.showToast('Tour paused. Enter & save your credentials below to resume!', 'info');
   }
 }
 
 /**
- * Resumes tour at Step 3 (Overview Radar on Dashboard) after credentials are saved
+ * Resumes tour at Step 3 (Overview Radar on Dashboard) ONLY AFTER the dashboard view & tabs are fully rendered.
+ * Call this function from your dashboard render pipeline (e.g. after renderDashboardView / renderDashboardResults completes).
  */
-export function resumeTourAfterCredentialsSaved() {
-  clearEmeraldPulse();
+export function resumeTourAfterDashboardRendered() {
+  if (!isTourPausedForSetup) return;
+  isTourPausedForSetup = false;
 
-  if (isTourPausedForSetup) {
-    isTourPausedForSetup = false;
-    // Resume tour at Step 3 (Index 2: Overview Radar on Dashboard)
-    setTimeout(() => {
-      startAppTour(2);
-    }, 350);
-  } else if (driverInstance && typeof driverInstance.isActive === 'function' && driverInstance.isActive()) {
-    driverInstance.moveNext();
-  } else {
-    // If called outside active tour state, start tour at Step 3 directly
-    startAppTour(2);
-  }
+  // 1. Switch tab to Dashboard
+  navigateToTab('dashboard');
+
+  // 2. Poll briefly to ensure Dashboard DOM elements & tabs are fully rendered and visible in DOM
+  let attempts = 0;
+  const maxAttempts = 15; // 1.5 seconds max polling window
+
+  const checkAndLaunch = () => {
+    attempts++;
+    const overviewTabBtn = document.getElementById('res-tab-btn-overview');
+    const dashboardView = document.getElementById('dashboard-view');
+
+    const isReady = overviewTabBtn && dashboardView && !dashboardView.classList.contains('hidden');
+
+    if (isReady || attempts >= maxAttempts) {
+      setTimeout(() => {
+        startAppTour(2); // Launch Step 3 (Overview Radar) on rendered Dashboard
+      }, 200);
+    } else {
+      setTimeout(checkAndLaunch, 100);
+    }
+  };
+
+  setTimeout(checkAndLaunch, 150);
 }
 
 /**
- * Clears emerald pulse ring formatting
+ * Legacy alias for credentials save triggers. Hands off to resumeTourAfterDashboardRendered().
  */
-function clearEmeraldPulse() {
-  document.querySelectorAll('[data-onboarding-emerald-pulse="true"]').forEach(elem => {
-    elem.classList.remove('ring-4', 'ring-emerald-500', 'ring-offset-4', 'ring-offset-slate-900', 'animate-pulse');
-    delete elem.dataset.onboardingEmeraldPulse;
-  });
+export function resumeTourAfterCredentialsSaved() {
+  // If renderDashboardView is available, ensure it runs, then trigger dashboard-rendered resume
+  if (typeof window.renderDashboardView === 'function') {
+    window.renderDashboardView();
+  }
+  resumeTourAfterDashboardRendered();
 }
 
 /**
@@ -359,11 +363,12 @@ function navigateToTab(tabName) {
   }
 }
 
-// Global window bindings for inline triggers and DevTools testing
+// Global window bindings for inline triggers, save-callbacks & DevTools testing
 if (typeof window !== 'undefined') {
   window.initOnboardingCheck = initOnboardingCheck;
   window.startAppTour = startAppTour;
   window.startOnboardingTour = startAppTour; // Legacy alias compatibility
   window.pauseTourForCredentials = pauseTourForCredentials;
   window.resumeTourAfterCredentialsSaved = resumeTourAfterCredentialsSaved;
+  window.resumeTourAfterDashboardRendered = resumeTourAfterDashboardRendered;
 }
