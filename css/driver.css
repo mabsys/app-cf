@@ -238,6 +238,6 @@
 .driver-overlay-animated,
 svg.driver-overlay,
 svg.driver-overlay path {
-  fill-opacity: 1.0 !important;
+  fill-opacity: 0.2 !important;
   opacity: 1.0 !important;
 }
