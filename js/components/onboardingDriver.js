@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R110)
+// js/components/onboardingDriver.js (0512_R111)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -23,7 +23,8 @@ function getDriverConstructor() {
 }
 
 /**
- * Injects responsive CSS overrides to ensure Driver.js popover & arrow alignment on mobile devices
+ * Injects compact, responsive CSS overrides to ensure Driver.js popovers
+ * and arrows remain perfectly aligned on both mobile and desktop screens.
  */
 function injectDriverMobileStyles() {
   if (typeof document === 'undefined') return;
@@ -32,29 +33,110 @@ function injectDriverMobileStyles() {
   const style = document.createElement('style');
   style.id = 'certifly-driver-mobile-styles';
   style.textContent = `
+    /* Compact CertiFly Driver.js Popover Card */
+    .certifly-driver-popover {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border: 1.5px solid rgba(59, 130, 246, 0.4) !important;
+      border-radius: 12px !important;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.5) !important;
+      padding: 10px 12px !important;
+      max-width: 290px !important;
+      font-family: inherit !important;
+      z-index: 1000000 !important;
+    }
+
+    /* Suppress duplicate Driver.js native title block since makePopoverHeader formats title */
+    .certifly-driver-popover .driver-popover-title {
+      display: none !important;
+    }
+
+    /* Description text styling */
+    .certifly-driver-popover .driver-popover-description {
+      color: #cbd5e1 !important;
+      font-size: 11.5px !important;
+      line-height: 1.45 !important;
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+    }
+
+    /* Footer & Navigation Controls */
+    .certifly-driver-popover .driver-popover-footer {
+      margin-top: 8px !important;
+      padding-top: 6px !important;
+      border-top: 1px solid rgba(51, 65, 85, 0.6) !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 6px !important;
+    }
+
+    .certifly-driver-popover .driver-popover-progress-text {
+      font-size: 10px !important;
+      font-weight: 700 !important;
+      color: #94a3b8 !important;
+    }
+
+    .certifly-driver-popover .driver-popover-navigation-btns {
+      display: flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+    }
+
+    .certifly-driver-popover .driver-popover-prev-btn,
+    .certifly-driver-popover .driver-popover-next-btn,
+    .certifly-driver-popover .driver-popover-close-btn {
+      font-size: 10.5px !important;
+      font-weight: 800 !important;
+      padding: 3.5px 9px !important;
+      border-radius: 6px !important;
+      transition: all 0.15s ease !important;
+      cursor: pointer !important;
+    }
+
+    .certifly-driver-popover .driver-popover-prev-btn {
+      background-color: #1e293b !important;
+      color: #94a3b8 !important;
+      border: 1px solid #334155 !important;
+    }
+
+    .certifly-driver-popover .driver-popover-next-btn,
+    .certifly-driver-popover .driver-popover-close-btn {
+      background-color: #2563eb !important;
+      color: #ffffff !important;
+      border: none !important;
+    }
+
+    /* Step 2 specific: Hide Next button */
     .certifly-driver-step-2 .driver-popover-next-btn {
       display: none !important;
     }
+
+    /* Driver.js Arrow Styling: Match slate-900 background without breaking JavaScript position math */
+    .driver-popover-arrow {
+      border-color: #0f172a !important;
+    }
+
+    /* Mobile specific responsiveness (< 640px) */
     @media (max-width: 640px) {
       .certifly-driver-popover {
-        max-width: calc(100vw - 32px) !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
+        max-width: 270px !important;
+        padding: 8px 10px !important;
+        border-radius: 10px !important;
       }
-      .driver-popover-arrow {
-        display: block !important;
+      .certifly-driver-popover .driver-popover-description {
+        font-size: 11px !important;
+        line-height: 1.4 !important;
       }
-      .driver-popover-arrow-side-bottom {
-        top: -6px !important;
+      .certifly-driver-popover .driver-popover-footer {
+        margin-top: 6px !important;
+        padding-top: 5px !important;
       }
-      .driver-popover-arrow-side-top {
-        bottom: -6px !important;
-      }
-      .driver-popover-arrow-side-left {
-        right: -6px !important;
-      }
-      .driver-popover-arrow-side-right {
-        left: -6px !important;
+      .certifly-driver-popover .driver-popover-prev-btn,
+      .certifly-driver-popover .driver-popover-next-btn,
+      .certifly-driver-popover .driver-popover-close-btn {
+        font-size: 10px !important;
+        padding: 3px 8px !important;
       }
     }
   `;
@@ -85,18 +167,18 @@ export function skipAppTour() {
  */
 function makePopoverHeader(title, description, showSkip = true) {
   const skipBtnHtml = showSkip ? `
-    <button type="button" onclick="window.skipAppTour()" class="text-[11px] font-bold text-slate-400 hover:text-rose-400 transition-colors px-2 py-0.5 rounded-md hover:bg-slate-800/50 cursor-pointer">
+    <button type="button" onclick="window.skipAppTour()" class="text-[10px] font-bold text-slate-400 hover:text-rose-400 transition-colors px-1.5 py-0.5 rounded hover:bg-slate-800/50 cursor-pointer">
       Skip Tour [X]
     </button>
   ` : '';
 
   return `
-    <div class="space-y-2">
-      <div class="flex items-center justify-between gap-2 border-b border-slate-700/50 pb-2">
-        <h4 class="text-sm font-extrabold text-blue-400 tracking-wide">${title}</h4>
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-1.5">
+        <h4 class="text-xs font-extrabold text-blue-400 tracking-wide">${title}</h4>
         ${skipBtnHtml}
       </div>
-      <div class="text-xs text-slate-200 leading-relaxed">${description}</div>
+      <div class="text-[11px] text-slate-200 leading-relaxed">${description}</div>
     </div>
   `;
 }
@@ -120,19 +202,18 @@ export function startAppTour(startIndex = 0) {
     showProgress: true,
     animate: true,
     allowClose: false, // DISABLE overlay/backdrop click dismiss! User MUST click Skip or Finish.
-    popoverOffset: 12,
-    stagePadding: 6,
-    stageRadius: 10,
+    popoverOffset: 8,
+    stagePadding: 4,
+    stageRadius: 8,
     doneBtnText: 'Finish Tour',
     nextBtnText: 'Next',
     prevBtnText: 'Back',
-    popoverClass: 'certifly-driver-popover shadow-2xl rounded-2xl border-2 border-blue-500/50 bg-slate-900 text-white p-4',
+    popoverClass: 'certifly-driver-popover shadow-xl rounded-xl border border-blue-500/40 bg-slate-900 text-white',
     steps: [
       // Step 1: Welcome & Setup Readiness (Index 0)
       {
         element: null,
         popover: {
-          title: 'Welcome to CertiFly',
           description: makePopoverHeader(
             'Welcome to CertiFly',
             'Please get ready with your licence QR code and attestation PDF. We will set up your credentials in the next step to get the app running.',
@@ -143,23 +224,21 @@ export function startAppTour(startIndex = 0) {
       },
 
       // Step 2: Action-Gated Credentials Setup Handoff (Index 1)
-      // Highlight Menu Dock Button without opening Credentials menu pane until user taps Set Up My Credentials
       {
         element: '#dock-menu-btn',
         popover: {
-          title: 'Step 1: Save Your Credentials',
-          popoverClass: 'certifly-driver-popover certifly-driver-step-2 shadow-2xl rounded-2xl border-2 border-blue-500/50 bg-slate-900 text-white p-4',
+          popoverClass: 'certifly-driver-popover certifly-driver-step-2 shadow-xl rounded-xl border border-blue-500/40 bg-slate-900 text-white',
           description: `
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between border-b border-slate-700/50 pb-2">
-                <h4 class="text-sm font-extrabold text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
-                <button type="button" onclick="window.skipAppTour()" class="text-[11px] font-bold text-slate-400 hover:text-rose-400 transition-colors px-2 py-0.5 rounded-md hover:bg-slate-800/50 cursor-pointer">
+            <div class="space-y-2">
+              <div class="flex items-center justify-between border-b border-slate-700/60 pb-1.5">
+                <h4 class="text-xs font-extrabold text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
+                <button type="button" onclick="window.skipAppTour()" class="text-[10px] font-bold text-slate-400 hover:text-rose-400 transition-colors px-1.5 py-0.5 rounded hover:bg-slate-800/50 cursor-pointer">
                   Skip Tour [X]
                 </button>
               </div>
-              <p class="text-xs text-slate-200 leading-relaxed">Tap <strong>Set Up My Credentials</strong> below to enter your licence & attestation details and activate your live Dashboard.</p>
-              <div class="pt-1">
-                <button type="button" onclick="window.pauseTourForCredentials()" class="w-full py-2.5 px-3 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+              <p class="text-[11px] text-slate-200 leading-relaxed">Tap <strong>Set Up My Credentials</strong> below to enter your licence and attestation details and activate your live Dashboard.</p>
+              <div class="pt-0.5">
+                <button type="button" onclick="window.pauseTourForCredentials()" class="w-full py-2 px-2.5 rounded-lg text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-md active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5">
                   <span>Set Up My Credentials</span>
                   <span>-&gt;</span>
                 </button>
@@ -181,7 +260,6 @@ export function startAppTour(startIndex = 0) {
       {
         element: '#res-tab-btn-overview',
         popover: {
-          title: 'Overview Radar',
           description: makePopoverHeader(
             'Overview Radar',
             'Where all your credentials, validities, and status rings are visually represented in Bento grid cards for quick review.',
@@ -205,7 +283,6 @@ export function startAppTour(startIndex = 0) {
       {
         element: '#res-tab-btn-caam',
         popover: {
-          title: 'CAAM Digital Licence',
           description: makePopoverHeader(
             'CAAM Digital Licence',
             'This is where all your stored digital licence details, ratings, medical windows, and validities are safely stored offline.',
@@ -227,7 +304,6 @@ export function startAppTour(startIndex = 0) {
       {
         element: '#res-tab-btn-mab',
         popover: {
-          title: 'MAB E-Attestation',
           description: makePopoverHeader(
             'MAB E-Attestation',
             'This is where all your stored e-attestation recency, line checks, and training validities are monitored.',
@@ -249,10 +325,9 @@ export function startAppTour(startIndex = 0) {
       {
         element: '#tab-camera-btn',
         popover: {
-          title: 'Camera QR Scanner',
           description: makePopoverHeader(
             'Camera QR Scanner',
-            'Point your camera at any crew member\'s digital licence QR code for instant validation. Live video stream is paused during this guide.',
+            'Point your camera at any crew member\\'s digital licence QR code for instant validation. Live video stream is paused during this guide.',
             true
           ),
           side: 'bottom',
@@ -279,7 +354,6 @@ export function startAppTour(startIndex = 0) {
       {
         element: '#upload-qr-btn',
         popover: {
-          title: 'Scan Photo Album',
           description: makePopoverHeader(
             'Scan Photo Album',
             'You can also import and decode a digital licence QR code directly from your photo album if physical cards are hard to scan.',
@@ -300,7 +374,6 @@ export function startAppTour(startIndex = 0) {
       {
         element: '#tab-qrpass-btn',
         popover: {
-          title: 'My Backup QR',
           description: makePopoverHeader(
             'My Backup QR',
             'Generates an in-app offline backup QR code of your digital licence in case your physical card QR becomes unreadable.',
@@ -327,7 +400,6 @@ export function startAppTour(startIndex = 0) {
       {
         element: '#dock-tools-btn',
         popover: {
-          title: 'Compliance & Duty Tools',
           description: makePopoverHeader(
             'Compliance & Duty Tools',
             'A collection of relevant flight crew calculators based on CAAM CADs and OM-A regulations for quick cockpit assistance.',
@@ -345,7 +417,6 @@ export function startAppTour(startIndex = 0) {
       {
         element: '#cat-tab-qualifications',
         popover: {
-          title: 'Date-Centric Calculators',
           description: makePopoverHeader(
             'Date-Centric Calculators',
             'Houses essential validity and recency calculators (Medical Class 1, PPC rating, Recurrent CRM, and Landing Recency).',
@@ -367,7 +438,6 @@ export function startAppTour(startIndex = 0) {
       {
         element: '#cat-tab-dutyrest',
         popover: {
-          title: 'Time-Centric Calculators',
           description: makePopoverHeader(
             'Time-Centric Calculators',
             'Houses essential time-centric compliance calculators (Max FDP, Standby Call-Out, Pre-Flight Rest, and Cumulative Duty).',
@@ -389,7 +459,6 @@ export function startAppTour(startIndex = 0) {
       {
         element: null,
         popover: {
-          title: 'Tour Complete!',
           description: makePopoverHeader(
             'Tour Complete!',
             'Thank you for setting up CertiFly. You can revisit this interactive tour anytime from the About / Profile menu pane.',
