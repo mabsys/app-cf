@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R107)
+// js/components/onboardingDriver.js (0512_R108)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -47,7 +47,7 @@ export function skipAppTour() {
 function makePopoverHeader(title, description, showSkip = true) {
   const skipBtnHtml = showSkip ? `
     <button type="button" onclick="window.skipAppTour()" class="text-[11px] font-bold text-slate-400 hover:text-rose-400 transition-colors px-2 py-0.5 rounded-md hover:bg-slate-800/50 cursor-pointer">
-      Skip Tour ✕
+      Skip Tour [X]
     </button>
   ` : '';
 
@@ -107,14 +107,14 @@ export function startAppTour(startIndex = 0) {
               <div class="flex items-center justify-between border-b border-slate-700/50 pb-2">
                 <h4 class="text-sm font-extrabold text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
                 <button type="button" onclick="window.skipAppTour()" class="text-[11px] font-bold text-slate-400 hover:text-rose-400 transition-colors px-2 py-0.5 rounded-md hover:bg-slate-800/50 cursor-pointer">
-                  Skip Tour ✕
+                  Skip Tour [X]
                 </button>
               </div>
               <p class="text-xs text-slate-200 leading-relaxed">We have navigated you to <strong>My Credentials</strong>. Please scan or upload your licence & attestation to populate your live Dashboard.</p>
               <div class="pt-1">
                 <button type="button" onclick="window.pauseTourForCredentials()" class="w-full py-2.5 px-3 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5">
                   <span>Fill Credentials Now</span>
-                  <span>➔</span>
+                  <span>-&gt;</span>
                 </button>
               </div>
             </div>
@@ -213,16 +213,17 @@ export function startAppTour(startIndex = 0) {
         onHighlightStarted: () => {
           navigateToTab('scanner');
           setTimeout(() => {
-            // Visually highlight camera tab without invoking btn.click() (which triggers startScanner() & camera permissions)
+            const tabCamera = document.getElementById('camera-scan-tab');
+            if (tabCamera) tabCamera.classList.remove('hidden');
+
             const btn = document.getElementById('tab-camera-btn');
             if (btn) {
               const subTabs = document.querySelectorAll('.scanner-tab-btn');
               subTabs.forEach(t => t.classList.remove('bg-blue-600', 'text-white'));
               btn.classList.add('bg-blue-600', 'text-white');
             }
-            // Safely halt any existing live video stream
             if (typeof window.stopScanner === 'function') window.stopScanner();
-          }, 150);
+          }, 100);
         }
       },
 
@@ -241,6 +242,8 @@ export function startAppTour(startIndex = 0) {
         },
         onHighlightStarted: () => {
           navigateToTab('scanner');
+          const tabCamera = document.getElementById('camera-scan-tab');
+          if (tabCamera) tabCamera.classList.remove('hidden');
           if (typeof window.stopScanner === 'function') window.stopScanner();
         }
       },
@@ -261,8 +264,13 @@ export function startAppTour(startIndex = 0) {
         onHighlightStarted: () => {
           navigateToTab('scanner');
           setTimeout(() => {
-            const btn = document.getElementById('tab-qrpass-btn');
-            if (btn && typeof btn.click === 'function') btn.click();
+            if (typeof window.switchScanHubTab === 'function') {
+              window.switchScanHubTab('qrpass');
+            } else {
+              const btn = document.getElementById('tab-qrpass-btn');
+              if (btn && typeof btn.click === 'function') btn.click();
+            }
+            if (typeof window.stopScanner === 'function') window.stopScanner();
           }, 150);
         }
       },
@@ -428,7 +436,9 @@ export function resumeTourAfterCredentialsSaved() {
 }
 
 /**
- * Navigation helper to switch views cleanly using dock button clicks or core engines
+ * Navigation helper to switch views cleanly using dock button clicks or core engines.
+ * NOTE: For scanner view, we show the view directly and stop live camera stream without
+ * clicking dock-scan-btn (which triggers showScannerView -> switchScanHubTab('camera') -> startScanner -> getUserMedia).
  */
 function navigateToTab(tabName) {
   if (!tabName) return;
@@ -438,10 +448,18 @@ function navigateToTab(tabName) {
     if (btn) btn.click();
     else if (typeof window.showView === 'function') window.showView('dashboard-view');
   } else if (tabName === 'scanner') {
-    const btn = document.getElementById('dock-scan-btn');
-    if (btn) btn.click();
-    else if (typeof window.showScannerView === 'function') window.showScannerView();
-    else if (typeof window.showView === 'function') window.showView('scanner-view');
+    if (typeof window.showView === 'function') {
+      window.showView('scanner-view');
+    } else {
+      const v = document.getElementById('scanner-view');
+      if (v) {
+        document.querySelectorAll('.app-view').forEach(el => el.classList.add('hidden'));
+        v.classList.remove('hidden');
+      }
+    }
+    if (typeof window.stopScanner === 'function') {
+      window.stopScanner();
+    }
   } else if (tabName === 'tools') {
     const btn = document.getElementById('dock-tools-btn');
     if (btn) btn.click();
