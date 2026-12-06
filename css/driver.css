@@ -158,7 +158,8 @@
 .driver-popover-arrow {
   content: "";
   position: absolute;
-  border: 5px solid #fff
+  border: 5px solid #fff;
+  visibility: none
 }
 
 .driver-popover-arrow-side-over {
@@ -237,7 +238,7 @@
 .driver-overlay-animated,
 svg.driver-overlay,
 svg.driver-overlay path {
-  fill-opacity: 0.5 !important;
+  fill-opacity: 0.6 !important;
   opacity: 1.0 !important;
 }
 
