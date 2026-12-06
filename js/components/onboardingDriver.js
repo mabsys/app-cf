@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R104)
+// js/components/onboardingDriver.js (0512_R105)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -33,6 +33,36 @@ export function initOnboardingCheck() {
 }
 
 /**
+ * Explicitly skips and exits the onboarding tour
+ */
+export function skipAppTour() {
+  if (driverInstance && typeof driverInstance.destroy === 'function') {
+    driverInstance.destroy();
+  }
+}
+
+/**
+ * Helper to render popover header HTML with an explicit 'Skip Tour' button
+ */
+function makePopoverHeader(title, description, showSkip = true) {
+  const skipBtnHtml = showSkip ? `
+    <button type="button" onclick="window.skipAppTour()" class="text-[11px] font-bold text-slate-400 hover:text-rose-400 transition-colors px-2 py-0.5 rounded-md hover:bg-slate-800/50 cursor-pointer">
+      Skip Tour ✕
+    </button>
+  ` : '';
+
+  return `
+    <div class="space-y-2">
+      <div class="flex items-center justify-between gap-2 border-b border-slate-700/50 pb-2">
+        <h4 class="text-sm font-extrabold text-blue-400 tracking-wide">${title}</h4>
+        ${skipBtnHtml}
+      </div>
+      <div class="text-xs text-slate-200 leading-relaxed">${description}</div>
+    </div>
+  `;
+}
+
+/**
  * Main 11-step interactive app walkthrough powered by Driver.js
  * @param {number} startIndex Optional starting step index (0-based)
  */
@@ -47,18 +77,22 @@ export function startAppTour(startIndex = 0) {
   driverInstance = driverFn({
     showProgress: true,
     animate: true,
-    allowClose: true,
+    allowClose: false, //  DISABLE overlay/backdrop click dismiss! User MUST click Skip or Finish.
     doneBtnText: 'Finish Tour',
     nextBtnText: 'Next',
     prevBtnText: 'Back',
-    popoverClass: 'certifly-driver-popover shadow-2xl rounded-2xl border-2 border-blue-500/50',
+    popoverClass: 'certifly-driver-popover shadow-2xl rounded-2xl border-2 border-blue-500/50 bg-slate-900 text-white p-4',
     steps: [
       // Step 1: Welcome & Setup Readiness (Index 0)
       {
         element: null,
         popover: {
           title: 'Welcome to CertiFly',
-          description: 'Please get ready with your licence QR code and attestation PDF. We will set up your credentials in the next step to get the app running.',
+          description: makePopoverHeader(
+            'Welcome to CertiFly',
+            'Please get ready with your licence QR code and attestation PDF. We will set up your credentials in the next step to get the app running.',
+            true
+          ),
           side: 'center'
         }
       },
@@ -70,7 +104,13 @@ export function startAppTour(startIndex = 0) {
           title: 'Step 1: Save Your Credentials',
           description: `
             <div class="space-y-2.5">
-              <p>We have navigated you to <strong>My Credentials</strong>. Please scan or upload your licence & attestation to populate your live Dashboard.</p>
+              <div class="flex items-center justify-between border-b border-slate-700/50 pb-2">
+                <h4 class="text-sm font-extrabold text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
+                <button type="button" onclick="window.skipAppTour()" class="text-[11px] font-bold text-slate-400 hover:text-rose-400 transition-colors px-2 py-0.5 rounded-md hover:bg-slate-800/50 cursor-pointer">
+                  Skip Tour ✕
+                </button>
+              </div>
+              <p class="text-xs text-slate-200 leading-relaxed">We have navigated you to <strong>My Credentials</strong>. Please scan or upload your licence & attestation to populate your live Dashboard.</p>
               <div class="pt-1">
                 <button type="button" onclick="window.pauseTourForCredentials()" class="w-full py-2.5 px-3 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5">
                   <span>Fill Credentials Now</span>
@@ -96,7 +136,11 @@ export function startAppTour(startIndex = 0) {
         element: '#res-tab-btn-overview',
         popover: {
           title: 'Overview Radar',
-          description: 'Where all your credentials, validities, and status rings are visually represented in Bento grid cards for quick review.',
+          description: makePopoverHeader(
+            'Overview Radar',
+            'Where all your credentials, validities, and status rings are visually represented in Bento grid cards for quick review.',
+            true
+          ),
           side: 'bottom',
           align: 'center'
         },
@@ -114,7 +158,11 @@ export function startAppTour(startIndex = 0) {
         element: '#res-tab-btn-caam',
         popover: {
           title: 'CAAM Digital Licence',
-          description: 'This is where all your stored digital licence details, ratings, medical windows, and validities are safely stored offline.',
+          description: makePopoverHeader(
+            'CAAM Digital Licence',
+            'This is where all your stored digital licence details, ratings, medical windows, and validities are safely stored offline.',
+            true
+          ),
           side: 'bottom',
           align: 'center'
         },
@@ -132,7 +180,11 @@ export function startAppTour(startIndex = 0) {
         element: '#res-tab-btn-mab',
         popover: {
           title: 'MAB E-Attestation',
-          description: 'This is where all your stored e-attestation recency, line checks, and training validities are monitored.',
+          description: makePopoverHeader(
+            'MAB E-Attestation',
+            'This is where all your stored e-attestation recency, line checks, and training validities are monitored.',
+            true
+          ),
           side: 'bottom',
           align: 'center'
         },
@@ -150,7 +202,11 @@ export function startAppTour(startIndex = 0) {
         element: '#tab-camera-btn',
         popover: {
           title: 'Camera QR Scanner',
-          description: 'Point your camera at any crew member\'s digital licence QR code for instant validation. Live video stream is paused during this guide.',
+          description: makePopoverHeader(
+            'Camera QR Scanner',
+            'Point your camera at any crew member's digital licence QR code for instant validation. Live video stream is paused during this guide.',
+            true
+          ),
           side: 'bottom',
           align: 'center'
         },
@@ -169,7 +225,11 @@ export function startAppTour(startIndex = 0) {
         element: '#upload-qr-btn',
         popover: {
           title: 'Scan Photo Album',
-          description: 'You can also import and decode a digital licence QR code directly from your photo album if physical cards are hard to scan.',
+          description: makePopoverHeader(
+            'Scan Photo Album',
+            'You can also import and decode a digital licence QR code directly from your photo album if physical cards are hard to scan.',
+            true
+          ),
           side: 'bottom',
           align: 'center'
         },
@@ -184,7 +244,11 @@ export function startAppTour(startIndex = 0) {
         element: '#tab-qrpass-btn',
         popover: {
           title: 'My Backup QR',
-          description: 'Generates an in-app offline backup QR code of your digital licence in case your physical card QR becomes unreadable.',
+          description: makePopoverHeader(
+            'My Backup QR',
+            'Generates an in-app offline backup QR code of your digital licence in case your physical card QR becomes unreadable.',
+            true
+          ),
           side: 'bottom',
           align: 'center'
         },
@@ -202,7 +266,11 @@ export function startAppTour(startIndex = 0) {
         element: '#dock-tools-btn',
         popover: {
           title: 'Compliance & Duty Tools',
-          description: 'A collection of relevant flight crew calculators based on CAAM CADs and OM-A regulations for quick cockpit assistance.',
+          description: makePopoverHeader(
+            'Compliance & Duty Tools',
+            'A collection of relevant flight crew calculators based on CAAM CADs and OM-A regulations for quick cockpit assistance.',
+            true
+          ),
           side: 'top',
           align: 'center'
         },
@@ -216,7 +284,11 @@ export function startAppTour(startIndex = 0) {
         element: '#cat-tab-qualifications',
         popover: {
           title: 'Date-Centric Calculators',
-          description: 'Houses essential validity and recency calculators (Medical Class 1, PPC rating, Recurrent CRM, and Landing Recency).',
+          description: makePopoverHeader(
+            'Date-Centric Calculators',
+            'Houses essential validity and recency calculators (Medical Class 1, PPC rating, Recurrent CRM, and Landing Recency).',
+            true
+          ),
           side: 'bottom',
           align: 'center'
         },
@@ -234,7 +306,11 @@ export function startAppTour(startIndex = 0) {
         element: '#cat-tab-dutyrest',
         popover: {
           title: 'Time-Centric Calculators',
-          description: 'Houses essential time-centric compliance calculators (Max FDP, Standby Call-Out, Pre-Flight Rest, and Cumulative Duty).',
+          description: makePopoverHeader(
+            'Time-Centric Calculators',
+            'Houses essential time-centric compliance calculators (Max FDP, Standby Call-Out, Pre-Flight Rest, and Cumulative Duty).',
+            true
+          ),
           side: 'bottom',
           align: 'center'
         },
@@ -252,7 +328,11 @@ export function startAppTour(startIndex = 0) {
         element: null,
         popover: {
           title: 'Tour Complete!',
-          description: 'Thank you for setting up CertiFly. You can revisit this interactive tour anytime from the About / Profile menu pane.',
+          description: makePopoverHeader(
+            'Tour Complete!',
+            'Thank you for setting up CertiFly. You can revisit this interactive tour anytime from the About / Profile menu pane.',
+            false
+          ),
           side: 'center'
         }
       }
@@ -275,7 +355,6 @@ export function startAppTour(startIndex = 0) {
 
 /**
  * Pauses the Driver.js tour in Step 2 so the pilot has a clean, un-obscured form to enter credentials.
- * NOTE: All pulsating animations on the menu pane have been removed.
  */
 export function pauseTourForCredentials() {
   isTourPausedForSetup = true;
@@ -285,7 +364,7 @@ export function pauseTourForCredentials() {
     driverInstance.destroy();
   }
 
-  // 1. Switch to Menu -> My Credentials view smoothly (No pulse animation applied)
+  // 1. Switch to Menu -> My Credentials view smoothly
   navigateToTab('menu');
   setTimeout(() => {
     const navProfile = document.querySelector('[data-target="pane-profile"]');
@@ -300,7 +379,7 @@ export function pauseTourForCredentials() {
 
 /**
  * Resumes tour at Step 3 (Overview Radar on Dashboard) ONLY AFTER the dashboard view & tabs are fully rendered.
- * Call this function from your dashboard render pipeline (e.g. after renderDashboardView / renderDashboardResults completes).
+ * Call this function from your dashboard render pipeline.
  */
 export function resumeTourAfterDashboardRendered() {
   if (!isTourPausedForSetup) return;
@@ -336,7 +415,6 @@ export function resumeTourAfterDashboardRendered() {
  * Legacy alias for credentials save triggers. Hands off to resumeTourAfterDashboardRendered().
  */
 export function resumeTourAfterCredentialsSaved() {
-  // If renderDashboardView is available, ensure it runs, then trigger dashboard-rendered resume
   if (typeof window.renderDashboardView === 'function') {
     window.renderDashboardView();
   }
@@ -373,7 +451,8 @@ function navigateToTab(tabName) {
 if (typeof window !== 'undefined') {
   window.initOnboardingCheck = initOnboardingCheck;
   window.startAppTour = startAppTour;
-  window.startOnboardingTour = startAppTour; // Legacy alias compatibility
+  window.startOnboardingTour = startAppTour;
+  window.skipAppTour = skipAppTour;
   window.pauseTourForCredentials = pauseTourForCredentials;
   window.resumeTourAfterCredentialsSaved = resumeTourAfterCredentialsSaved;
   window.resumeTourAfterDashboardRendered = resumeTourAfterDashboardRendered;
