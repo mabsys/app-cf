@@ -1,10 +1,11 @@
-// js/components/onboardingDriver.js (0512_R103)
+// js/components/onboardingDriver.js (0512_R104)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
 const ONBOARDING_STORAGE_KEY = 'certifly_onboarding_completed_v1';
 let driverInstance = null;
 let isTourPausedForSetup = false;
+let isProgrammaticPause = false;
 
 /**
  * Resolves the Driver.js constructor from ESM import or global IIFE window bindings
@@ -258,6 +259,10 @@ export function startAppTour(startIndex = 0) {
     ],
 
     onDestroyed: () => {
+      if (isProgrammaticPause) {
+        isProgrammaticPause = false;
+        return;
+      }
       localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
       isTourPausedForSetup = false;
     }
@@ -274,6 +279,7 @@ export function startAppTour(startIndex = 0) {
  */
 export function pauseTourForCredentials() {
   isTourPausedForSetup = true;
+  isProgrammaticPause = true;
 
   if (driverInstance && typeof driverInstance.destroy === 'function') {
     driverInstance.destroy();
