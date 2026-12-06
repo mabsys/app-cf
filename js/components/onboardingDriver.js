@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R105)
+// js/components/onboardingDriver.js (0512_R106)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -77,7 +77,7 @@ export function startAppTour(startIndex = 0) {
   driverInstance = driverFn({
     showProgress: true,
     animate: true,
-    allowClose: false, //  DISABLE overlay/backdrop click dismiss! User MUST click Skip or Finish.
+    allowClose: false, // 🔒 DISABLE overlay/backdrop click dismiss! User MUST click Skip or Finish.
     doneBtnText: 'Finish Tour',
     nextBtnText: 'Next',
     prevBtnText: 'Back',
@@ -204,7 +204,7 @@ export function startAppTour(startIndex = 0) {
           title: 'Camera QR Scanner',
           description: makePopoverHeader(
             'Camera QR Scanner',
-            'Point your camera at any crew member's digital licence QR code for instant validation. Live video stream is paused during this guide.',
+            'Point your camera at any crew member\'s digital licence QR code for instant validation. Live video stream is paused during this guide.',
             true
           ),
           side: 'bottom',
