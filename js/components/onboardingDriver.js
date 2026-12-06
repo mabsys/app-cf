@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R113)
+// js/components/onboardingDriver.js (0512_R114)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -33,6 +33,15 @@ function injectDriverMobileStyles() {
   const style = document.createElement('style');
   style.id = 'certifly-driver-mobile-styles';
   style.textContent = `
+    /* Suppress Native Browser Focus Outlines & Mobile Tap Highlights */
+    .certifly-driver-popover button:focus,
+    .certifly-driver-popover button:focus-visible,
+    .certifly-driver-popover button:active {
+      outline: none !important;
+      box-shadow: none !important;
+      -webkit-tap-highlight-color: transparent !important;
+    }
+
     /* Compact CertiFly Driver.js Popover Card */
     .certifly-driver-popover {
       background-color: #0f172a !important;
@@ -131,7 +140,7 @@ function injectDriverMobileStyles() {
       display: none !important;
     }
 
-    /* Driver.js Arrow Styling: Match slate-900 background without breaking JavaScript position math */
+    /* Driver.js Arrow Styling: Match slate-900 background */
     .driver-popover-arrow {
       border-color: #0f172a !important;
     }
@@ -165,42 +174,73 @@ function injectDriverMobileStyles() {
 
 /**
  * Ensures a proper 'Skip Tour' button exists in the popover footer preceding the 'Back' button.
- * @param {boolean} showSkip Whether to display the Skip Tour button for this step
  */
-function ensureSkipButtonInPopover(showSkip = true) {
-  setTimeout(() => {
-    const popover = document.querySelector('.certifly-driver-popover');
-    if (!popover) return;
+function updateSkipButtonInPopover() {
+  const popover = document.querySelector('.certifly-driver-popover');
+  if (!popover) return;
 
-    const navBtns = popover.querySelector('.driver-popover-navigation-btns');
-    if (!navBtns) return;
+  const navBtns = popover.querySelector('.driver-popover-navigation-btns');
+  if (!navBtns) return;
 
-    let skipBtn = navBtns.querySelector('.driver-popover-skip-btn');
+  const closeBtn = navBtns.querySelector('.driver-popover-close-btn');
+  const nextBtn = navBtns.querySelector('.driver-popover-next-btn');
+  const isFinalStep = closeBtn && closeBtn.offsetWidth > 0 && (!nextBtn || nextBtn.offsetHeight === 0 || nextBtn.style.display === 'none');
 
-    if (!showSkip) {
-      if (skipBtn) skipBtn.remove();
-      return;
+  let skipBtn = navBtns.querySelector('.driver-popover-skip-btn');
+
+  if (isFinalStep) {
+    if (skipBtn) skipBtn.remove();
+    return;
+  }
+
+  if (!skipBtn) {
+    skipBtn = document.createElement('button');
+    skipBtn.type = 'button';
+    skipBtn.className = 'driver-popover-skip-btn';
+    skipBtn.innerText = 'Skip Tour';
+    skipBtn.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof window.skipAppTour === 'function') {
+        window.skipAppTour();
+      }
+    };
+  }
+
+  const prevBtn = navBtns.querySelector('.driver-popover-prev-btn');
+  if (prevBtn) {
+    if (skipBtn.nextElementSibling !== prevBtn) {
+      navBtns.insertBefore(skipBtn, prevBtn);
     }
+  } else {
+    if (navBtns.firstElementChild !== skipBtn) {
+      navBtns.prepend(skipBtn);
+    }
+  }
+}
 
-    if (!skipBtn) {
-      skipBtn = document.createElement('button');
-      skipBtn.type = 'button';
-      skipBtn.className = 'driver-popover-skip-btn';
-      skipBtn.innerText = 'Skip Tour';
-      skipBtn.onclick = () => {
-        if (typeof window.skipAppTour === 'function') {
-          window.skipAppTour();
+// Observe DOM mutations so whenever Driver.js re-renders navigation buttons, Skip Tour is updated automatically
+if (typeof document !== 'undefined') {
+  if (!window._certiflyDriverObserver) {
+    window._certiflyDriverObserver = new MutationObserver(() => {
+      updateSkipButtonInPopover();
+    });
+    window._certiflyDriverObserver.observe(document.body, { childList: true, subtree: true });
+  }
+
+  // Intercept clicks on bottom-sheet-overlay while setting up credentials during tour
+  document.addEventListener('click', (e) => {
+    if (isTourPausedForSetup) {
+      const overlay = document.getElementById('bottom-sheet-overlay');
+      if (overlay && (e.target === overlay || overlay.contains(e.target))) {
+        e.stopPropagation();
+        e.preventDefault();
+        if (typeof window.showToast === 'function') {
+          window.showToast('Please save your credentials to activate your dashboard and continue the tour.', 'warning');
         }
-      };
-
-      const prevBtn = navBtns.querySelector('.driver-popover-prev-btn');
-      if (prevBtn) {
-        navBtns.insertBefore(skipBtn, prevBtn);
-      } else {
-        navBtns.prepend(skipBtn);
       }
     }
-  }, 10);
+  }, true);
 }
 
 /**
@@ -262,9 +302,8 @@ export function startAppTour(startIndex = 0) {
     nextBtnText: 'Next',
     prevBtnText: 'Back',
     popoverClass: 'certifly-driver-popover shadow-xl rounded-xl border border-blue-500/40 bg-slate-900 text-white',
-    onPopoverRendered: (popover, { state }) => {
-      const activeIdx = state ? state.activeIndex : 0;
-      ensureSkipButtonInPopover(activeIdx < 11);
+    onPopoverRendered: () => {
+      updateSkipButtonInPopover();
     },
     steps: [
       // Step 1: Welcome & Setup Readiness (Index 0)
@@ -278,13 +317,13 @@ export function startAppTour(startIndex = 0) {
           side: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(true);
+          updateSkipButtonInPopover();
         }
       },
 
-      // Step 2: Action-Gated Credentials Setup Handoff (Index 1)
+      // Step 2: Action-Gated Credentials Setup Handoff (Index 1 - Centered Modal)
       {
-        element: '#dock-menu-btn',
+        element: null,
         popover: {
           popoverClass: 'certifly-driver-popover certifly-driver-step-2 shadow-xl rounded-xl border border-blue-500/40 bg-slate-900 text-white',
           description: `
@@ -301,11 +340,10 @@ export function startAppTour(startIndex = 0) {
               </div>
             </div>
           `,
-          side: 'top',
-          align: 'center'
+          side: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(true);
+          updateSkipButtonInPopover();
           setTimeout(() => {
             const nextBtn = document.querySelector('.driver-popover-next-btn');
             if (nextBtn) nextBtn.style.display = 'none';
@@ -325,7 +363,7 @@ export function startAppTour(startIndex = 0) {
           align: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(true);
+          updateSkipButtonInPopover();
           const nextBtn = document.querySelector('.driver-popover-next-btn');
           if (nextBtn) nextBtn.style.display = '';
           navigateToTab('dashboard');
@@ -348,7 +386,7 @@ export function startAppTour(startIndex = 0) {
           align: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(true);
+          updateSkipButtonInPopover();
           navigateToTab('dashboard');
           setTimeout(() => {
             const btn = document.getElementById('res-tab-btn-caam');
@@ -369,7 +407,7 @@ export function startAppTour(startIndex = 0) {
           align: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(true);
+          updateSkipButtonInPopover();
           navigateToTab('dashboard');
           setTimeout(() => {
             const btn = document.getElementById('res-tab-btn-mab');
@@ -390,10 +428,15 @@ export function startAppTour(startIndex = 0) {
           align: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(true);
+          updateSkipButtonInPopover();
           navigateToTab('scanner');
           setTimeout(() => {
             const tabCamera = document.getElementById('camera-scan-tab');
+            const tabQrPass = document.getElementById('my-qr-pass-tab');
+            const tabManual = document.getElementById('manual-entry-tab');
+
+            if (tabQrPass) tabQrPass.classList.add('hidden');
+            if (tabManual) tabManual.classList.add('hidden');
             if (tabCamera) tabCamera.classList.remove('hidden');
 
             const btn = document.getElementById('tab-camera-btn');
@@ -419,10 +462,28 @@ export function startAppTour(startIndex = 0) {
           align: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(true);
+          updateSkipButtonInPopover();
           navigateToTab('scanner');
+
           const tabCamera = document.getElementById('camera-scan-tab');
+          const tabQrPass = document.getElementById('my-qr-pass-tab');
+          const tabManual = document.getElementById('manual-entry-tab');
+
+          if (tabQrPass) tabQrPass.classList.add('hidden');
+          if (tabManual) tabManual.classList.add('hidden');
           if (tabCamera) tabCamera.classList.remove('hidden');
+
+          const btnCamera = document.getElementById('tab-camera-btn');
+          const btnQrPass = document.getElementById('tab-qrpass-btn');
+          const btnManual = document.getElementById('tab-manual-btn');
+
+          const activeBtnClass = 'py-2.5 px-1 rounded-xl text-xs font-bold transition-colors bg-blue-600 text-white shadow-xs flex items-center justify-center gap-1.5 cursor-pointer';
+          const inactiveBtnClass = 'py-2.5 px-1 rounded-xl text-xs font-bold transition-colors text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-slate-100 flex items-center justify-center gap-1.5 cursor-pointer';
+
+          if (btnCamera) btnCamera.className = activeBtnClass;
+          if (btnQrPass) btnQrPass.className = inactiveBtnClass;
+          if (btnManual) btnManual.className = inactiveBtnClass;
+
           if (typeof window.stopScanner === 'function') window.stopScanner();
         }
       },
@@ -439,7 +500,7 @@ export function startAppTour(startIndex = 0) {
           align: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(true);
+          updateSkipButtonInPopover();
           navigateToTab('scanner');
           setTimeout(() => {
             if (typeof window.switchScanHubTab === 'function') {
@@ -465,7 +526,7 @@ export function startAppTour(startIndex = 0) {
           align: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(true);
+          updateSkipButtonInPopover();
           navigateToTab('tools');
         }
       },
@@ -482,7 +543,7 @@ export function startAppTour(startIndex = 0) {
           align: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(true);
+          updateSkipButtonInPopover();
           navigateToTab('tools');
           setTimeout(() => {
             const btn = document.getElementById('cat-tab-qualifications');
@@ -503,7 +564,7 @@ export function startAppTour(startIndex = 0) {
           align: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(true);
+          updateSkipButtonInPopover();
           navigateToTab('tools');
           setTimeout(() => {
             const btn = document.getElementById('cat-tab-dutyrest');
@@ -523,7 +584,7 @@ export function startAppTour(startIndex = 0) {
           side: 'center'
         },
         onHighlightStarted: () => {
-          ensureSkipButtonInPopover(false);
+          updateSkipButtonInPopover();
         }
       }
     ],
@@ -554,12 +615,28 @@ export function pauseTourForCredentials() {
     driverInstance.destroy();
   }
 
-  // 1. Switch to Menu -> My Credentials view smoothly
-  navigateToTab('menu');
-  setTimeout(() => {
-    const navProfile = document.querySelector('[data-target="pane-profile"]');
-    if (navProfile && typeof navProfile.click === 'function') navProfile.click();
-  }, 100);
+  // 1. Switch to Menu -> My Credentials view & expand Digital Licence accordion straightaway
+  if (typeof window.openProfileMenu === 'function') {
+    window.openProfileMenu('licence');
+  } else {
+    navigateToTab('menu');
+    setTimeout(() => {
+      const navProfile = document.querySelector('[data-target="pane-profile"]');
+      if (navProfile && typeof navProfile.click === 'function') navProfile.click();
+
+      setTimeout(() => {
+        const licenceContent = document.getElementById('section-content-licence');
+        if (licenceContent && licenceContent.classList.contains('hidden')) {
+          if (typeof window.toggleProfileAccordionSection === 'function') {
+            window.toggleProfileAccordionSection('licence');
+          } else {
+            const btn = document.getElementById('accordion-btn-licence');
+            if (btn && typeof btn.click === 'function') btn.click();
+          }
+        }
+      }, 250);
+    }, 100);
+  }
 
   // 2. Display clean non-blocking feedback toast
   if (typeof window.showToast === 'function') {
