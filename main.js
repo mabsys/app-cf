@@ -18,7 +18,7 @@ import { initProfileUI, resetProfileQrMode, updateSaveProfileButtonLabel, render
 import { renderDashboardView, renderDashboardResults, saveDashboardTemplates, startWelcomeTextAnimation } from './js/views/dashboard.js';
 import { updateHistoryCounts, updateHistoryPillUI, updateBulkActionBarUI, initHistoryManageModeControls, setupHistorySwipeListeners, customRenderHistoryList, setupReverifyOnlineButton, setupPinCardButton, initHistorySearchAndFilters, toggleHistoryLimitQuickPicker } from './js/views/history.js';
 import { initToolsUI, initToolsUIController, restoreToolsLocalStorage, setupToolsCardSwipeGestures } from './js/views/toolsUI.js';
-import { initOnboardingCheck } from './js/components/onboarding.js';
+import { initOnboardingCheck } from './js/components/onboardingDriver.js';
 
 
 let lastScannedUrl = "";
