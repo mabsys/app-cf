@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R108)
+// js/components/onboardingDriver.js (0512_R110)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -20,6 +20,45 @@ function getDriverConstructor() {
     }
   }
   return null;
+}
+
+/**
+ * Injects responsive CSS overrides to ensure Driver.js popover & arrow alignment on mobile devices
+ */
+function injectDriverMobileStyles() {
+  if (typeof document === 'undefined') return;
+  if (document.getElementById('certifly-driver-mobile-styles')) return;
+
+  const style = document.createElement('style');
+  style.id = 'certifly-driver-mobile-styles';
+  style.textContent = `
+    .certifly-driver-step-2 .driver-popover-next-btn {
+      display: none !important;
+    }
+    @media (max-width: 640px) {
+      .certifly-driver-popover {
+        max-width: calc(100vw - 32px) !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+      }
+      .driver-popover-arrow {
+        display: block !important;
+      }
+      .driver-popover-arrow-side-bottom {
+        top: -6px !important;
+      }
+      .driver-popover-arrow-side-top {
+        bottom: -6px !important;
+      }
+      .driver-popover-arrow-side-left {
+        right: -6px !important;
+      }
+      .driver-popover-arrow-side-right {
+        left: -6px !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
 }
 
 /**
@@ -74,10 +113,16 @@ export function startAppTour(startIndex = 0) {
     return;
   }
 
+  // Ensure mobile popover arrow alignment styles are loaded
+  injectDriverMobileStyles();
+
   driverInstance = driverFn({
     showProgress: true,
     animate: true,
     allowClose: false, // DISABLE overlay/backdrop click dismiss! User MUST click Skip or Finish.
+    popoverOffset: 12,
+    stagePadding: 6,
+    stageRadius: 10,
     doneBtnText: 'Finish Tour',
     nextBtnText: 'Next',
     prevBtnText: 'Back',
@@ -98,10 +143,12 @@ export function startAppTour(startIndex = 0) {
       },
 
       // Step 2: Action-Gated Credentials Setup Handoff (Index 1)
+      // Highlight Menu Dock Button without opening Credentials menu pane until user taps Set Up My Credentials
       {
-        element: '#btn-menu-credentials',
+        element: '#dock-menu-btn',
         popover: {
           title: 'Step 1: Save Your Credentials',
+          popoverClass: 'certifly-driver-popover certifly-driver-step-2 shadow-2xl rounded-2xl border-2 border-blue-500/50 bg-slate-900 text-white p-4',
           description: `
             <div class="space-y-2.5">
               <div class="flex items-center justify-between border-b border-slate-700/50 pb-2">
@@ -110,24 +157,23 @@ export function startAppTour(startIndex = 0) {
                   Skip Tour [X]
                 </button>
               </div>
-              <p class="text-xs text-slate-200 leading-relaxed">We have navigated you to <strong>My Credentials</strong>. Please scan or upload your licence & attestation to populate your live Dashboard.</p>
+              <p class="text-xs text-slate-200 leading-relaxed">Tap <strong>Set Up My Credentials</strong> below to enter your licence & attestation details and activate your live Dashboard.</p>
               <div class="pt-1">
                 <button type="button" onclick="window.pauseTourForCredentials()" class="w-full py-2.5 px-3 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5">
-                  <span>Fill Credentials Now</span>
+                  <span>Set Up My Credentials</span>
                   <span>-&gt;</span>
                 </button>
               </div>
             </div>
           `,
-          side: 'bottom',
+          side: 'top',
           align: 'center'
         },
         onHighlightStarted: () => {
-          navigateToTab('menu');
           setTimeout(() => {
-            const navProfile = document.querySelector('[data-target="pane-profile"]');
-            if (navProfile && typeof navProfile.click === 'function') navProfile.click();
-          }, 150);
+            const nextBtn = document.querySelector('.driver-popover-next-btn');
+            if (nextBtn) nextBtn.style.display = 'none';
+          }, 30);
         }
       },
 
@@ -145,6 +191,8 @@ export function startAppTour(startIndex = 0) {
           align: 'center'
         },
         onHighlightStarted: () => {
+          const nextBtn = document.querySelector('.driver-popover-next-btn');
+          if (nextBtn) nextBtn.style.display = '';
           navigateToTab('dashboard');
           setTimeout(() => {
             const btn = document.getElementById('res-tab-btn-overview');
@@ -387,7 +435,7 @@ export function pauseTourForCredentials() {
 
   // 2. Display clean non-blocking feedback toast
   if (typeof window.showToast === 'function') {
-    window.showToast('Tour paused. Enter & save your credentials below to resume!', 'info');
+    window.showToast('Tour paused. Enter and save your credentials below to resume.', 'info');
   }
 }
 
