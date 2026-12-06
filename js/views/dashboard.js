@@ -259,6 +259,7 @@ export async function renderDashboardView() {
   } else {
     renderBlankDashboard();
   }
+  if (typeof window.resumeTourAfterDashboardRendered === "function") { window.resumeTourAfterDashboardRendered(); }
 }
 
 window.renderDashboardView = renderDashboardView;
