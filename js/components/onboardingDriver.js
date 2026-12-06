@@ -77,11 +77,11 @@ export function startAppTour(startIndex = 0) {
   driverInstance = driverFn({
     showProgress: true,
     animate: true,
-    allowClose: false, // 🔒 DISABLE overlay/backdrop click dismiss! User MUST click Skip or Finish.
+    allowClose: false, // DISABLE overlay/backdrop click dismiss! User MUST click Skip or Finish.
     doneBtnText: 'Finish Tour',
     nextBtnText: 'Next',
     prevBtnText: 'Back',
-    popoverClass: 'certifly-driver-popover shadow-2xl rounded-2xl border-2 border-blue-500/50 bg-slate-900 text-white p-4',
+    popoverClass: 'certifly-driver-popover shadow-2xl rounded-2xl border-2 border-blue-500/50',
     steps: [
       // Step 1: Welcome & Setup Readiness (Index 0)
       {
