@@ -238,6 +238,9 @@ export async function renderDashboardView() {
 
   if (!hasCaam || !hasMab) {
     renderBlankDashboard();
+    
+    if (typeof window.resumeTourAfterDashboardRendered === 'function') { window.resumeTourAfterDashboardRendered(); }
+    
     return;
   }
 
@@ -1319,6 +1322,9 @@ ${badgeHtml}
   if (typeof window.mountFestiveOverlay === "function") {
     window.mountFestiveOverlay();
   }
+  
+  if (typeof window.resumeTourAfterDashboardRendered === 'function') { window.resumeTourAfterDashboardRendered(); }
+  
 }
 
 export async function setupDocumentViewers() {
