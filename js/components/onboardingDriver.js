@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R112)
+// js/components/onboardingDriver.js (0512_R113)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -85,7 +85,8 @@ function injectDriverMobileStyles() {
 
     .certifly-driver-popover .driver-popover-prev-btn,
     .certifly-driver-popover .driver-popover-next-btn,
-    .certifly-driver-popover .driver-popover-close-btn {
+    .certifly-driver-popover .driver-popover-close-btn,
+    .certifly-driver-popover .driver-popover-skip-btn {
       font-size: 10.5px !important;
       font-weight: 800 !important;
       padding: 3.5px 9px !important;
@@ -94,10 +95,23 @@ function injectDriverMobileStyles() {
       cursor: pointer !important;
     }
 
-    .certifly-driver-popover .driver-popover-prev-btn {
+    .certifly-driver-popover .driver-popover-prev-btn,
+    .certifly-driver-popover .driver-popover-skip-btn {
       background-color: #1e293b !important;
       color: #94a3b8 !important;
       border: 1px solid #334155 !important;
+    }
+
+    .certifly-driver-popover .driver-popover-skip-btn:hover {
+      background-color: #334155 !important;
+      color: #f43f5e !important;
+      border-color: #475569 !important;
+    }
+
+    .certifly-driver-popover .driver-popover-prev-btn:hover {
+      background-color: #334155 !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
     }
 
     .certifly-driver-popover .driver-popover-next-btn,
@@ -105,6 +119,11 @@ function injectDriverMobileStyles() {
       background-color: #2563eb !important;
       color: #ffffff !important;
       border: none !important;
+    }
+
+    .certifly-driver-popover .driver-popover-next-btn:hover,
+    .certifly-driver-popover .driver-popover-close-btn:hover {
+      background-color: #1d4ed8 !important;
     }
 
     /* Step 2 specific: Hide Next button */
@@ -120,7 +139,7 @@ function injectDriverMobileStyles() {
     /* Mobile specific responsiveness (< 640px) */
     @media (max-width: 640px) {
       .certifly-driver-popover {
-        max-width: 270px !important;
+        max-width: 280px !important;
         padding: 8px 10px !important;
         border-radius: 10px !important;
       }
@@ -134,13 +153,54 @@ function injectDriverMobileStyles() {
       }
       .certifly-driver-popover .driver-popover-prev-btn,
       .certifly-driver-popover .driver-popover-next-btn,
-      .certifly-driver-popover .driver-popover-close-btn {
+      .certifly-driver-popover .driver-popover-close-btn,
+      .certifly-driver-popover .driver-popover-skip-btn {
         font-size: 10px !important;
-        padding: 3px 8px !important;
+        padding: 3px 7px !important;
       }
     }
   `;
   document.head.appendChild(style);
+}
+
+/**
+ * Ensures a proper 'Skip Tour' button exists in the popover footer preceding the 'Back' button.
+ * @param {boolean} showSkip Whether to display the Skip Tour button for this step
+ */
+function ensureSkipButtonInPopover(showSkip = true) {
+  setTimeout(() => {
+    const popover = document.querySelector('.certifly-driver-popover');
+    if (!popover) return;
+
+    const navBtns = popover.querySelector('.driver-popover-navigation-btns');
+    if (!navBtns) return;
+
+    let skipBtn = navBtns.querySelector('.driver-popover-skip-btn');
+
+    if (!showSkip) {
+      if (skipBtn) skipBtn.remove();
+      return;
+    }
+
+    if (!skipBtn) {
+      skipBtn = document.createElement('button');
+      skipBtn.type = 'button';
+      skipBtn.className = 'driver-popover-skip-btn';
+      skipBtn.innerText = 'Skip Tour';
+      skipBtn.onclick = () => {
+        if (typeof window.skipAppTour === 'function') {
+          window.skipAppTour();
+        }
+      };
+
+      const prevBtn = navBtns.querySelector('.driver-popover-prev-btn');
+      if (prevBtn) {
+        navBtns.insertBefore(skipBtn, prevBtn);
+      } else {
+        navBtns.prepend(skipBtn);
+      }
+    }
+  }, 10);
 }
 
 /**
@@ -163,20 +223,13 @@ export function skipAppTour() {
 }
 
 /**
- * Helper to render popover header HTML with an explicit 'Skip Tour' button
+ * Helper to render popover header HTML
  */
-function makePopoverHeader(title, description, showSkip = true) {
-  const skipBtnHtml = showSkip ? `
-    <button type="button" onclick="window.skipAppTour()" class="text-[10px] font-bold text-slate-400 hover:text-rose-400 transition-colors px-1.5 py-0.5 rounded hover:bg-slate-800/50 cursor-pointer">
-      Skip Tour [X]
-    </button>
-  ` : '';
-
+function makePopoverHeader(title, description) {
   return `
     <div class="space-y-1.5">
-      <div class="flex items-center justify-between gap-2 border-b border-slate-700/60 pb-1.5">
+      <div class="border-b border-slate-700/60 pb-1.5">
         <h4 class="text-xs font-extrabold text-blue-400 tracking-wide">${title}</h4>
-        ${skipBtnHtml}
       </div>
       <div class="text-[11px] text-slate-200 leading-relaxed">${description}</div>
     </div>
@@ -209,6 +262,10 @@ export function startAppTour(startIndex = 0) {
     nextBtnText: 'Next',
     prevBtnText: 'Back',
     popoverClass: 'certifly-driver-popover shadow-xl rounded-xl border border-blue-500/40 bg-slate-900 text-white',
+    onPopoverRendered: (popover, { state }) => {
+      const activeIdx = state ? state.activeIndex : 0;
+      ensureSkipButtonInPopover(activeIdx < 11);
+    },
     steps: [
       // Step 1: Welcome & Setup Readiness (Index 0)
       {
@@ -216,10 +273,12 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Welcome to CertiFly',
-            'Please get ready with your licence QR code and attestation PDF. We will set up your credentials in the next step to get the app running.',
-            true
+            'Please get ready with your licence QR code and attestation PDF. We will set up your credentials in the next step to get the app running.'
           ),
           side: 'center'
+        },
+        onHighlightStarted: () => {
+          ensureSkipButtonInPopover(true);
         }
       },
 
@@ -230,11 +289,8 @@ export function startAppTour(startIndex = 0) {
           popoverClass: 'certifly-driver-popover certifly-driver-step-2 shadow-xl rounded-xl border border-blue-500/40 bg-slate-900 text-white',
           description: `
             <div class="space-y-2">
-              <div class="flex items-center justify-between border-b border-slate-700/60 pb-1.5">
+              <div class="border-b border-slate-700/60 pb-1.5">
                 <h4 class="text-xs font-extrabold text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
-                <button type="button" onclick="window.skipAppTour()" class="text-[10px] font-bold text-slate-400 hover:text-rose-400 transition-colors px-1.5 py-0.5 rounded hover:bg-slate-800/50 cursor-pointer">
-                  Skip Tour [X]
-                </button>
               </div>
               <p class="text-[11px] text-slate-200 leading-relaxed">Tap <strong>Set Up My Credentials</strong> below to enter your licence and attestation details and activate your live Dashboard.</p>
               <div class="pt-0.5">
@@ -249,6 +305,7 @@ export function startAppTour(startIndex = 0) {
           align: 'center'
         },
         onHighlightStarted: () => {
+          ensureSkipButtonInPopover(true);
           setTimeout(() => {
             const nextBtn = document.querySelector('.driver-popover-next-btn');
             if (nextBtn) nextBtn.style.display = 'none';
@@ -262,13 +319,13 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Overview Radar',
-            'Where all your credentials, validities, and status rings are visually represented in Bento grid cards for quick review.',
-            true
+            'Where all your credentials, validities, and status rings are visually represented in Bento grid cards for quick review.'
           ),
           side: 'bottom',
           align: 'center'
         },
         onHighlightStarted: () => {
+          ensureSkipButtonInPopover(true);
           const nextBtn = document.querySelector('.driver-popover-next-btn');
           if (nextBtn) nextBtn.style.display = '';
           navigateToTab('dashboard');
@@ -285,13 +342,13 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'CAAM Digital Licence',
-            'This is where all your stored digital licence details, ratings, medical windows, and validities are safely stored offline.',
-            true
+            'This is where all your stored digital licence details, ratings, medical windows, and validities are safely stored offline.'
           ),
           side: 'bottom',
           align: 'center'
         },
         onHighlightStarted: () => {
+          ensureSkipButtonInPopover(true);
           navigateToTab('dashboard');
           setTimeout(() => {
             const btn = document.getElementById('res-tab-btn-caam');
@@ -306,13 +363,13 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'MAB E-Attestation',
-            'This is where all your stored e-attestation recency, line checks, and training validities are monitored.',
-            true
+            'This is where all your stored e-attestation recency, line checks, and training validities are monitored.'
           ),
           side: 'bottom',
           align: 'center'
         },
         onHighlightStarted: () => {
+          ensureSkipButtonInPopover(true);
           navigateToTab('dashboard');
           setTimeout(() => {
             const btn = document.getElementById('res-tab-btn-mab');
@@ -327,13 +384,13 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Camera QR Scanner',
-            `Point your camera at any crew member's digital licence QR code for instant validation. Live video stream is paused during this guide.`,
-            true
+            `Point your camera at any crew member's digital licence QR code for instant validation. Live video stream is paused during this guide.`
           ),
           side: 'bottom',
           align: 'center'
         },
         onHighlightStarted: () => {
+          ensureSkipButtonInPopover(true);
           navigateToTab('scanner');
           setTimeout(() => {
             const tabCamera = document.getElementById('camera-scan-tab');
@@ -356,13 +413,13 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Scan Photo Album',
-            'You can also import and decode a digital licence QR code directly from your photo album if physical cards are hard to scan.',
-            true
+            'You can also import and decode a digital licence QR code directly from your photo album if physical cards are hard to scan.'
           ),
           side: 'bottom',
           align: 'center'
         },
         onHighlightStarted: () => {
+          ensureSkipButtonInPopover(true);
           navigateToTab('scanner');
           const tabCamera = document.getElementById('camera-scan-tab');
           if (tabCamera) tabCamera.classList.remove('hidden');
@@ -376,13 +433,13 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'My Backup QR',
-            'Generates an in-app offline backup QR code of your digital licence in case your physical card QR becomes unreadable.',
-            true
+            'Generates an in-app offline backup QR code of your digital licence in case your physical card QR becomes unreadable.'
           ),
           side: 'bottom',
           align: 'center'
         },
         onHighlightStarted: () => {
+          ensureSkipButtonInPopover(true);
           navigateToTab('scanner');
           setTimeout(() => {
             if (typeof window.switchScanHubTab === 'function') {
@@ -402,13 +459,13 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Compliance & Duty Tools',
-            'A collection of relevant flight crew calculators based on CAAM CADs and OM-A regulations for quick cockpit assistance.',
-            true
+            'A collection of relevant flight crew calculators based on CAAM CADs and OM-A regulations for quick cockpit assistance.'
           ),
           side: 'top',
           align: 'center'
         },
         onHighlightStarted: () => {
+          ensureSkipButtonInPopover(true);
           navigateToTab('tools');
         }
       },
@@ -419,13 +476,13 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Date-Centric Calculators',
-            'Houses essential validity and recency calculators (Medical Class 1, PPC rating, Recurrent CRM, and Landing Recency).',
-            true
+            'Houses essential validity and recency calculators (Medical Class 1, PPC rating, Recurrent CRM, and Landing Recency).'
           ),
           side: 'bottom',
           align: 'center'
         },
         onHighlightStarted: () => {
+          ensureSkipButtonInPopover(true);
           navigateToTab('tools');
           setTimeout(() => {
             const btn = document.getElementById('cat-tab-qualifications');
@@ -440,13 +497,13 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Time-Centric Calculators',
-            'Houses essential time-centric compliance calculators (Max FDP, Standby Call-Out, Pre-Flight Rest, and Cumulative Duty).',
-            true
+            'Houses essential time-centric compliance calculators (Max FDP, Standby Call-Out, Pre-Flight Rest, and Cumulative Duty).'
           ),
           side: 'bottom',
           align: 'center'
         },
         onHighlightStarted: () => {
+          ensureSkipButtonInPopover(true);
           navigateToTab('tools');
           setTimeout(() => {
             const btn = document.getElementById('cat-tab-dutyrest');
@@ -461,10 +518,12 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Tour Complete!',
-            'Thank you for setting up CertiFly. You can revisit this interactive tour anytime from the About / Profile menu pane.',
-            false
+            'Thank you for setting up CertiFly. You can revisit this interactive tour anytime from the About / Profile menu pane.'
           ),
           side: 'center'
+        },
+        onHighlightStarted: () => {
+          ensureSkipButtonInPopover(false);
         }
       }
     ],
@@ -554,8 +613,6 @@ export function resumeTourAfterCredentialsSaved() {
 
 /**
  * Navigation helper to switch views cleanly using dock button clicks or core engines.
- * NOTE: For scanner view, we show the view directly and stop live camera stream without
- * clicking dock-scan-btn (which triggers showScannerView -> switchScanHubTab('camera') -> startScanner -> getUserMedia).
  */
 function navigateToTab(tabName) {
   if (!tabName) return;
