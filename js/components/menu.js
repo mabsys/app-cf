@@ -178,7 +178,7 @@ export const menuHTML = `
             <div class="grid grid-cols-2 gap-2 my-2.5">
               <!-- Left Col: Attestation PDF -->
               <div class="flex flex-col gap-1.5 bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700">
-                <label class="text-[9px] font-extrabold text-slate-400 uppercase truncate">Company Attestation</label>
+                <label class="text-[9px] font-extrabold text-slate-400 uppercase truncate">e-Attestation</label>
                 <label for="profile-pdf-file" class="cursor-pointer bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 flex items-center justify-between text-[11px] font-semibold text-slate-700 dark:text-slate-300 hover:border-blue-500 transition-colors">
                   <span id="profile-pdf-label" class="truncate">Select PDF...</span>
                   <svg class="w-3.5 h-3.5 text-blue-600 shrink-0 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"></path></svg>
@@ -202,7 +202,7 @@ export const menuHTML = `
                 </div>
               </div>
             </div>
-            <p class="text-[9px] text-slate-400">Upload your MAB Attestation and Qualification Slip PDFs</p>
+            <p class="text-[9px] text-slate-400">Upload your MAB e-Attestation and Qualification Slip PDFs</p>
           </div>
         </div>
 
@@ -317,12 +317,12 @@ export const menuHTML = `
         </div>
 
         <div class="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-xs">
-          <label class="text-[10px] font-extrabold text-slate-400 uppercase block mb-2">Attestation Freshness Limit (MAB PDF)</label>
+          <label class="text-[10px] font-extrabold text-slate-400 uppercase block mb-2">e-Attestation Freshness Limit (MAB PDF)</label>
           <div class="grid grid-cols-2 gap-1 bg-slate-200 dark:bg-slate-900 p-1 rounded-xl">
             <button id="freshness-limit-14" type="button" class="freshness-limit-pill-btn py-2 px-2 text-xs rounded-lg transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 font-bold bg-transparent">14 Days</button>
             <button id="freshness-limit-30" type="button" class="freshness-limit-pill-btn py-2 px-2 text-xs rounded-lg transition-all bg-blue-600 text-white shadow-xs font-extrabold">30 Days (Default)</button>
           </div>
-          <p class="text-[9px] text-slate-400 pt-1">Set Attestation PDF recency limit for the Dashboard</p>
+          <p class="text-[9px] text-slate-400 pt-1">Set e-Attestation PDF recency limit for the Dashboard</p>
         </div>
 
         <!-- Data Action Buttons (Solid Colored) -->
@@ -368,9 +368,14 @@ export const menuHTML = `
             <span>CertiFly User Guide</span>
           </button>
 
-        <button type="button" onclick="if(typeof openPdfViewerModal === 'function') openPdfViewerModal('./assets/pdf/eclipse_guide.pdf', 'Licence Renewal Guide')" class="w-full p-2.5 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl font-bold text-xs flex items-center justify-center gap-2 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors cursor-pointer">
+          <button type="button" onclick="if(typeof openPdfViewerModal === 'function') openPdfViewerModal('./assets/pdf/eclipse_guide.pdf', 'Licence Renewal Guide')" class="w-full p-2.5 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl font-bold text-xs flex items-center justify-center gap-2 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.967 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18c-2.305 0-4.408.867-6 2.292m0-14.25v14.25"></path></svg>
             <span>Licence Renewal Guide</span>
+          </button>
+
+          <button type="button" onclick="if(typeof closeMenu==='function')closeMenu();else if(typeof window.closeMenu==='function')window.closeMenu();setTimeout(()=>{if(typeof startAppTour==='function')startAppTour(0);else if(typeof window.startAppTour==='function')window.startAppTour(0);},150);" class="w-full p-2.5 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl font-bold text-xs flex items-center justify-center gap-2 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 512 512"><path fill="currentColor" d="m336.76 161l-186.53 82.35c-10.47 4.8-6.95 20.67 4.57 20.67H244a4 4 0 0 1 4 4v89.18c0 11.52 16 15 20.78 4.56L351 175.24A10.73 10.73 0 0 0 336.76 161"/><path fill="none" stroke="currentColor" stroke-miterlimit="10" stroke-width="32" d="M448 256c0-106-86-192-192-192S64 150 64 256s86 192 192 192s192-86 192-192Z"/></svg>
+            <span>Replay App Tour</span>
           </button>
     
           <a href="https://forms.gle/oA2XSDomzGF7ioUT8" target="_blank" class="w-full p-2.5 bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-100 rounded-xl font-bold text-xs flex items-center justify-center gap-2 hover:bg-slate-300 dark:hover:bg-slate-600 transition-colors">
