@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R115)
+// js/components/onboardingDriver.js (0512_R116)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -217,14 +217,23 @@ function updateSkipButtonInPopover() {
     skipBtn.type = 'button';
     skipBtn.className = 'driver-popover-skip-btn';
     skipBtn.innerText = 'Skip Tour';
-    skipBtn.onclick = (e) => {
+  }
+
+  const handleSkip = (e) => {
+    if (e) {
       e.preventDefault();
       e.stopPropagation();
-      if (typeof window.skipAppTour === 'function') {
-        window.skipAppTour();
-      }
-    };
-  }
+    }
+    if (typeof window.skipAppTour === 'function') {
+      window.skipAppTour();
+    } else if (typeof skipAppTour === 'function') {
+      skipAppTour();
+    }
+  };
+
+  skipBtn.onclick = handleSkip;
+  skipBtn.ontouchend = handleSkip;
+  skipBtn.setAttribute('onclick', 'if(typeof window.skipAppTour==="function")window.skipAppTour();');
 
   const prevBtn = navBtns.querySelector('.driver-popover-prev-btn');
   if (prevBtn) {
@@ -247,8 +256,18 @@ if (typeof document !== 'undefined') {
     window._certiflyDriverObserver.observe(document.body, { childList: true, subtree: true });
   }
 
-  // Intercept clicks on bottom-sheet-overlay while setting up credentials during tour
+  // Capturing click listener to guarantee Skip Tour execution and prevent setup overlay dismissal
   document.addEventListener('click', (e) => {
+    const skipTarget = e.target && typeof e.target.closest === 'function' ? e.target.closest('.driver-popover-skip-btn') : null;
+    if (skipTarget) {
+      e.stopPropagation();
+      e.preventDefault();
+      if (typeof window.skipAppTour === 'function') {
+        window.skipAppTour();
+      }
+      return;
+    }
+
     if (isTourPausedForSetup) {
       const overlay = document.getElementById('bottom-sheet-overlay');
       if (overlay && (e.target === overlay || overlay.contains(e.target))) {
@@ -276,9 +295,25 @@ export function initOnboardingCheck() {
  * Explicitly skips and exits the onboarding tour
  */
 export function skipAppTour() {
+  isTourPausedForSetup = false;
+  isProgrammaticPause = false;
+  localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+
   if (driverInstance && typeof driverInstance.destroy === 'function') {
-    driverInstance.destroy();
+    try {
+      driverInstance.destroy();
+    } catch (err) {
+      console.warn('[CertiFly Onboarding] Error destroying driver instance:', err);
+    }
   }
+
+  // Failsafe DOM cleanup to ensure all Driver.js popovers, overlays, and masks are removed
+  document.querySelectorAll('.driver-popover, .driver-overlay, svg.driver-overlay, .driver-active-element').forEach(el => {
+    try {
+      el.remove();
+    } catch (e) {}
+  });
+  document.body.classList.remove('driver-active', 'driver-fade');
 }
 
 /**
