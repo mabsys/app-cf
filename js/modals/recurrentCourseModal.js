@@ -1,4 +1,4 @@
-// ./js/modals/recurrentCourseModal.js (1811_R101) - CertiFly Recurrent Qualification Selector Component
+// ./js/modals/recurrentCourseModal.js (0812_R102) - CertiFly Recurrent Qualification Selector Component
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -15,7 +15,6 @@ export const recurrentCourseModalHTML = `
     </div>
 
     <div class="p-3.5 overflow-y-auto space-y-4 flex-1 text-xs text-slate-700 dark:text-slate-300 no-scrollbar">
-
       <!-- GROUP 1: ANNUAL (12 CALENDAR MONTHS) -->
       <div class="recurrent-group-block space-y-2">
         <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-1">
@@ -27,27 +26,22 @@ export const recurrentCourseModalHTML = `
             <span class="font-bold text-slate-800 dark:text-slate-100">Line Check (LC)</span>
             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-500/20 text-blue-600 dark:text-blue-300 border border-blue-500/30">12m</span>
           </button>
-
           <button type="button" class="recurrent-item-card w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 bg-slate-50 dark:bg-slate-800/60 hover:bg-blue-500/10 text-left transition-all flex items-center justify-between cursor-pointer" onclick="selectRecurrentCourse('SEP_AIRCRAFT_TYPE', 'SEP Type', 'Annual (12 Calendar Months)')">
             <span class="font-bold text-slate-800 dark:text-slate-100">SEP Type</span>
             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-500/20 text-blue-600 dark:text-blue-300 border border-blue-500/30">12m</span>
           </button>
-
           <button type="button" class="recurrent-item-card w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 bg-slate-50 dark:bg-slate-800/60 hover:bg-blue-500/10 text-left transition-all flex items-center justify-between cursor-pointer" onclick="selectRecurrentCourse('DOOR_DRILL', 'Door Drill', 'Annual (12 Calendar Months)')">
             <span class="font-bold text-slate-800 dark:text-slate-100">Door Drill</span>
             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-500/20 text-blue-600 dark:text-blue-300 border border-blue-500/30">12m</span>
           </button>
-
           <button type="button" class="recurrent-item-card w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 bg-slate-50 dark:bg-slate-800/60 hover:bg-blue-500/10 text-left transition-all flex items-center justify-between cursor-pointer" onclick="selectRecurrentCourse('CRM', 'CRM', 'Annual (12 Calendar Months)')">
             <span class="font-bold text-slate-800 dark:text-slate-100">CRM</span>
             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-500/20 text-blue-600 dark:text-blue-300 border border-blue-500/30">12m</span>
           </button>
-
           <button type="button" class="recurrent-item-card w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 bg-slate-50 dark:bg-slate-800/60 hover:bg-blue-500/10 text-left transition-all flex items-center justify-between cursor-pointer" onclick="selectRecurrentCourse('AVSEC', 'AVSEC', 'Annual (12 Calendar Months)')">
             <span class="font-bold text-slate-800 dark:text-slate-100">AVSEC</span>
             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-500/20 text-blue-600 dark:text-blue-300 border border-blue-500/30">12m</span>
           </button>
-
           <button type="button" class="recurrent-item-card w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 bg-slate-50 dark:bg-slate-800/60 hover:bg-blue-500/10 text-left transition-all flex items-center justify-between cursor-pointer" onclick="selectRecurrentCourse('ROUTE_AERODROME_COMPETENCE', 'Route & Aerodrome', 'Annual (12 Calendar Months)')">
             <span class="font-bold text-slate-800 dark:text-slate-100">Route &amp; Aerodrome</span>
             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-blue-500/20 text-blue-600 dark:text-blue-300 border border-blue-500/30">12m</span>
@@ -80,12 +74,10 @@ export const recurrentCourseModalHTML = `
             <span class="font-bold text-slate-800 dark:text-slate-100">Fire Drill</span>
             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30">36m</span>
           </button>
-
           <button type="button" class="recurrent-item-card w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-amber-500 bg-slate-50 dark:bg-slate-800/60 hover:bg-amber-500/10 text-left transition-all flex items-center justify-between cursor-pointer" onclick="selectRecurrentCourse('SMS', 'SMS', 'Triennial (36 Calendar Months)')">
             <span class="font-bold text-slate-800 dark:text-slate-100">SMS</span>
             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30">36m</span>
           </button>
-
           <button type="button" class="recurrent-item-card w-full p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-amber-500 bg-slate-50 dark:bg-slate-800/60 hover:bg-amber-500/10 text-left transition-all flex items-center justify-between cursor-pointer" onclick="selectRecurrentCourse('WET_DITCHING_DRILL', 'Dinghy / Wet Drill', 'Triennial (36 Calendar Months)')">
             <span class="font-bold text-slate-800 dark:text-slate-100">Dinghy / Wet Drill</span>
             <span class="px-2 py-0.5 rounded text-[10px] font-extrabold bg-amber-500/20 text-amber-600 dark:text-amber-300 border border-amber-500/30">36m</span>
@@ -106,7 +98,6 @@ export const recurrentCourseModalHTML = `
           </button>
         </div>
       </div>
-
     </div>
 
     <div class="p-2.5 border-t border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/90 flex items-center justify-end">
@@ -137,12 +128,26 @@ export function selectRecurrentCourse(code, label, interval) {
   const hiddenInput = document.getElementById('input-recurrent-course-id');
   if (hiddenInput) hiddenInput.value = code;
 
-  const displayEl = document.getElementById('btn-recurrent-course-display');
+  const displayEl =
+    document.getElementById('recurrent-selected-course-label') ||
+    document.getElementById('btn-recurrent-course-display');
   if (displayEl) displayEl.innerText = label;
+
+  const state =
+    (typeof window !== 'undefined' && typeof window.getToolsState === 'function'
+      ? window.getToolsState()
+      : null) ||
+    (typeof window !== 'undefined' ? window.toolsState : null);
+
+  if (state) {
+    state.recurrentCourseKey = code;
+    state.recurrentCourseName = label;
+    state.recurrentCourseCat = interval;
+  }
 
   closeRecurrentCourseModal();
 
-  if (typeof window.dispatchActiveToolCalculation === 'function') {
+  if (typeof window !== 'undefined' && typeof window.dispatchActiveToolCalculation === 'function') {
     window.dispatchActiveToolCalculation('recurrent');
   }
 }
