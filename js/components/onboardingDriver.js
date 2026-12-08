@@ -409,7 +409,7 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Welcome to CertiFly',
-            'Please get ready with your licence QR code and attestation PDF. We will set up your credentials in the next step to get the app running.'
+            `Let's take a quick tour of this supplementary flight crew compliance suite.`
           ),
           side: 'center'
         },
@@ -428,11 +428,10 @@ export function startAppTour(startIndex = 0) {
               <div class="border-b border-slate-200 dark:border-slate-700/60 pb-1.5">
                 <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
               </div>
-              <p class="text-[11px] text-slate-600 dark:text-slate-200 leading-relaxed">Tap <strong>Set Up My Credentials</strong> below to enter your licence and attestation details and activate your live Dashboard.</p>
+              <p class="text-[11px] text-slate-600 dark:text-slate-200 leading-relaxed">Have your <strong>licence QR/URL</strong> and <strong>e-Attestation PDF</strong> ready, then tap below to get started.</p>
               <div class="pt-0.5">
                 <button type="button" onclick="window.pauseTourForCredentials()" class="w-full py-2 px-2.5 rounded-lg text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-md active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5">
                   <span>Set Up My Credentials</span>
-                  <span>-&gt;</span>
                 </button>
               </div>
             </div>
@@ -453,8 +452,8 @@ export function startAppTour(startIndex = 0) {
         element: '#res-tab-btn-overview',
         popover: {
           description: makePopoverHeader(
-            'Overview Radar',
-            'Where all your credentials, validities, and status rings are visually represented in Bento grid cards for quick review.'
+            'Overview Tab',
+            'A visual overview of your licence, attestations, and passport status for personal quick review.'
           ),
           side: 'bottom',
           align: 'center'
@@ -476,8 +475,8 @@ export function startAppTour(startIndex = 0) {
         element: '#res-tab-btn-caam',
         popover: {
           description: makePopoverHeader(
-            'CAAM Digital Licence',
-            'This is where all your stored digital licence details, ratings, medical windows, and validities are safely stored offline.'
+            'CAAM Tab',
+            'Your digital licence details and status at a glance.'
           ),
           side: 'bottom',
           align: 'center'
@@ -497,8 +496,8 @@ export function startAppTour(startIndex = 0) {
         element: '#res-tab-btn-mab',
         popover: {
           description: makePopoverHeader(
-            'MAB E-Attestation',
-            'This is where all your stored e-attestation recency, line checks, and training validities are monitored.'
+            'MAB Tab',
+            'Your stored e-attestation recency, line checks, and training validity at a glance.'
           ),
           side: 'bottom',
           align: 'center'
@@ -519,7 +518,7 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Camera QR Scanner',
-            `Point your camera at any crew member's digital licence QR code for instant validation. Live video stream is paused during this guide.`
+            `Scan any crew licence QR code for instant validation. <i>(Live camera is paused during this tour)</i>`
           ),
           side: 'bottom',
           align: 'center'
@@ -553,7 +552,7 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Scan Photo Album',
-            'You can also import and decode a digital licence QR code directly from your photo album if physical cards are hard to scan.'
+            'You can also scan a licence QR code directly from your photo album if a physical card is hard to read.'
           ),
           side: 'bottom',
           align: 'center'
@@ -590,8 +589,8 @@ export function startAppTour(startIndex = 0) {
         element: '#tab-qrpass-btn',
         popover: {
           description: makePopoverHeader(
-            'My Backup QR',
-            'Generates an in-app offline backup QR code of your digital licence in case your physical card QR becomes unreadable.'
+            'My QR Tab',
+            'Display an offline backup QR code of your licence in case your physical card is unreadable.'
           ),
           side: 'bottom',
           align: 'center'
@@ -616,8 +615,8 @@ export function startAppTour(startIndex = 0) {
         element: '#dock-tools-btn',
         popover: {
           description: makePopoverHeader(
-            'Compliance & Duty Tools',
-            'A collection of relevant flight crew calculators based on CAAM CADs and OM-A regulations for quick cockpit assistance.'
+            'Tools',
+            `Quick flight crew calculators based on CAAM's <strong>CADs</strong> and MAB's <strong>OM-A</strong>.`
           ),
           side: 'top',
           align: 'center'
@@ -633,8 +632,8 @@ export function startAppTour(startIndex = 0) {
         element: '#cat-tab-qualifications',
         popover: {
           description: makePopoverHeader(
-            'Date-Centric Calculators',
-            'Houses essential validity and recency calculators (Medical Class 1, PPC rating, Recurrent CRM, and Landing Recency).'
+            'Date-based Calculators',
+            'Includes essential validity and recency calculators (Medical, PPC, Recurrent, and Landing Recency).'
           ),
           side: 'bottom',
           align: 'center'
@@ -654,8 +653,8 @@ export function startAppTour(startIndex = 0) {
         element: '#cat-tab-dutyrest',
         popover: {
           description: makePopoverHeader(
-            'Time-Centric Calculators',
-            'Houses essential time-centric compliance calculators (Max FDP, Standby Call-Out, Pre-Flight Rest, and Cumulative Duty).'
+            'Time-based Calculators',
+            'Essential calculators for Standby FDP, Max FDP, Pre-Flight Rest, and Cumulative Duty."'
           ),
           side: 'bottom',
           align: 'center'
@@ -675,8 +674,8 @@ export function startAppTour(startIndex = 0) {
         element: null,
         popover: {
           description: makePopoverHeader(
-            'Tour Complete!',
-            'Thank you for setting up CertiFly. You can revisit this interactive tour anytime from the About / Profile menu pane.'
+            `You're all set!`,
+            `Thank you for setting up CertiFly. <br>You can replay this tour anytime from the <strong>About</strong> menu.`
           ),
           side: 'center'
         },
