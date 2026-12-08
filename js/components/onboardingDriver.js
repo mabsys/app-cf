@@ -409,7 +409,7 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Welcome to CertiFly',
-            `Let's take a quick tour of this supplementary flight crew compliance suite.`
+            `Let's take a quick tour of this supplementary compliance suite.`
           ),
           side: 'center'
         },
@@ -429,8 +429,8 @@ export function startAppTour(startIndex = 0) {
                 <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
               </div>
               <p class="text-[11px] text-slate-600 dark:text-slate-200 leading-relaxed">Have your <strong>licence QR/URL</strong> and <strong>e-Attestation PDF</strong> ready, then tap below to get started.</p>
-              <div class="pt-0.5">
-                <button type="button" onclick="window.pauseTourForCredentials()" class="w-full py-2 px-2.5 rounded-lg text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-md active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5">
+              <div class="py-3">
+                <button type="button" onclick="window.pauseTourForCredentials()" class="w-full py-2 px-2.5 rounded-lg text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5">
                   <span>Set Up My Credentials</span>
                 </button>
               </div>
@@ -453,7 +453,7 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Overview Tab',
-            'A visual overview of your licence, attestations, and passport status for personal quick review.'
+            `A visual overview of your licence, attestations, and passport status for <strong>personal quick review</strong>.`
           ),
           side: 'bottom',
           align: 'center'
@@ -633,7 +633,7 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Date-based Calculators',
-            'Includes essential validity and recency calculators (Medical, PPC, Recurrent, and Landing Recency).'
+            `Includes essential validity and recency calculators (<strong>Medical</strong>, <strong>PPC</strong>, <strong>Recurrent</strong>, and <strong>Landing Recency</strong>).`
           ),
           side: 'bottom',
           align: 'center'
@@ -654,7 +654,7 @@ export function startAppTour(startIndex = 0) {
         popover: {
           description: makePopoverHeader(
             'Time-based Calculators',
-            'Essential calculators for Standby FDP, Max FDP, Pre-Flight Rest, and Cumulative Duty."'
+            `Essential calculators for <strong>Standby FDP</strong>, <strong>Max FDP</strong>, <strong>Pre-Flight Rest</strong>, and <strong>Cumulative Duty</strong>.`
           ),
           side: 'bottom',
           align: 'center'
