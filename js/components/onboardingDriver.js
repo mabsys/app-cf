@@ -1,4 +1,4 @@
-// js/components/onboardingDriver.js (0512_R116)
+// js/components/onboardingDriver.js (0812_R117)
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite (Driver.js Engine)
 
@@ -42,13 +42,13 @@ function injectDriverMobileStyles() {
       -webkit-tap-highlight-color: transparent !important;
     }
 
-    /* Compact CertiFly Driver.js Popover Card */
+    /* Compact CertiFly Driver.js Popover Card (Light Mode Default) */
     .certifly-driver-popover {
-      background-color: #0f172a !important;
-      color: #f8fafc !important;
-      border: 1.5px solid rgba(59, 130, 246, 0.4) !important;
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border: 1.5px solid #cbd5e1 !important;
       border-radius: 12px !important;
-      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.5) !important;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.15), 0 8px 10px -6px rgba(15, 23, 42, 0.1) !important;
       padding: 10px 12px !important;
       max-width: 290px !important;
       font-family: inherit !important;
@@ -60,20 +60,20 @@ function injectDriverMobileStyles() {
       display: none !important;
     }
 
-    /* Description text styling */
+    /* Description text styling (Light Mode Default) */
     .certifly-driver-popover .driver-popover-description {
-      color: #cbd5e1 !important;
+      color: #334155 !important;
       font-size: 11.5px !important;
       line-height: 1.45 !important;
       margin-top: 0 !important;
       margin-bottom: 0 !important;
     }
 
-    /* Footer & Navigation Controls */
+    /* Footer & Navigation Controls (Light Mode Default) */
     .certifly-driver-popover .driver-popover-footer {
       margin-top: 8px !important;
       padding-top: 6px !important;
-      border-top: 1px solid rgba(51, 65, 85, 0.6) !important;
+      border-top: 1px solid #e2e8f0 !important;
       display: flex !important;
       align-items: center !important;
       justify-content: space-between !important;
@@ -83,7 +83,7 @@ function injectDriverMobileStyles() {
     .certifly-driver-popover .driver-popover-progress-text {
       font-size: 10px !important;
       font-weight: 700 !important;
-      color: #94a3b8 !important;
+      color: #64748b !important;
     }
 
     .certifly-driver-popover .driver-popover-navigation-btns {
@@ -106,21 +106,21 @@ function injectDriverMobileStyles() {
 
     .certifly-driver-popover .driver-popover-prev-btn,
     .certifly-driver-popover .driver-popover-skip-btn {
-      background-color: #1e293b !important;
-      color: #94a3b8 !important;
-      border: 1px solid #334155 !important;
+      background-color: #f1f5f9 !important;
+      color: #475569 !important;
+      border: 1px solid #cbd5e1 !important;
     }
 
     .certifly-driver-popover .driver-popover-skip-btn:hover {
-      background-color: #334155 !important;
-      color: #f43f5e !important;
-      border-color: #475569 !important;
+      background-color: #fee2e2 !important;
+      color: #e11d48 !important;
+      border-color: #fda4af !important;
     }
 
     .certifly-driver-popover .driver-popover-prev-btn:hover {
-      background-color: #334155 !important;
-      color: #f8fafc !important;
-      border-color: #475569 !important;
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
+      border-color: #94a3b8 !important;
     }
 
     .certifly-driver-popover .driver-popover-next-btn,
@@ -140,8 +140,51 @@ function injectDriverMobileStyles() {
       display: none !important;
     }
 
-    /* Driver.js Arrow Styling: Match slate-900 background */
+    /* Driver.js Arrow Styling (Light Mode Default) */
     .driver-popover-arrow {
+      border-color: #ffffff !important;
+    }
+
+    /* Dark Mode Overrides (applies to Dark and System-Dark via html.dark) */
+    html.dark .certifly-driver-popover {
+      background-color: #0f172a !important;
+      color: #f8fafc !important;
+      border-color: rgba(59, 130, 246, 0.4) !important;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.6), 0 8px 10px -6px rgba(0, 0, 0, 0.5) !important;
+    }
+
+    html.dark .certifly-driver-popover .driver-popover-description {
+      color: #cbd5e1 !important;
+    }
+
+    html.dark .certifly-driver-popover .driver-popover-footer {
+      border-top-color: rgba(51, 65, 85, 0.6) !important;
+    }
+
+    html.dark .certifly-driver-popover .driver-popover-progress-text {
+      color: #94a3b8 !important;
+    }
+
+    html.dark .certifly-driver-popover .driver-popover-prev-btn,
+    html.dark .certifly-driver-popover .driver-popover-skip-btn {
+      background-color: #1e293b !important;
+      color: #94a3b8 !important;
+      border-color: #334155 !important;
+    }
+
+    html.dark .certifly-driver-popover .driver-popover-skip-btn:hover {
+      background-color: #334155 !important;
+      color: #f43f5e !important;
+      border-color: #475569 !important;
+    }
+
+    html.dark .certifly-driver-popover .driver-popover-prev-btn:hover {
+      background-color: #334155 !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
+    }
+
+    html.dark .driver-popover-arrow {
       border-color: #0f172a !important;
     }
 
@@ -322,10 +365,10 @@ export function skipAppTour() {
 function makePopoverHeader(title, description) {
   return `
     <div class="space-y-1.5">
-      <div class="border-b border-slate-700/60 pb-1.5">
-        <h4 class="text-xs font-extrabold text-blue-400 tracking-wide">${title}</h4>
+      <div class="border-b border-slate-200 dark:border-slate-700/60 pb-1.5">
+        <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 tracking-wide">${title}</h4>
       </div>
-      <div class="text-[11px] text-slate-200 leading-relaxed">${description}</div>
+      <div class="text-[11px] text-slate-600 dark:text-slate-200 leading-relaxed">${description}</div>
     </div>
   `;
 }
@@ -355,7 +398,7 @@ export function startAppTour(startIndex = 0) {
     doneBtnText: 'Finish Tour',
     nextBtnText: 'Next',
     prevBtnText: 'Back',
-    popoverClass: 'certifly-driver-popover shadow-xl rounded-xl border border-blue-500/40 bg-slate-900 text-white',
+    popoverClass: 'certifly-driver-popover shadow-xl rounded-xl border border-slate-200 dark:border-blue-500/40 bg-white dark:bg-slate-900 text-slate-900 dark:text-white',
     onPopoverRendered: () => {
       updateSkipButtonInPopover();
     },
@@ -379,13 +422,13 @@ export function startAppTour(startIndex = 0) {
       {
         element: null,
         popover: {
-          popoverClass: 'certifly-driver-popover certifly-driver-step-2 shadow-xl rounded-xl border border-blue-500/40 bg-slate-900 text-white',
+          popoverClass: 'certifly-driver-popover certifly-driver-step-2 shadow-xl rounded-xl border border-slate-200 dark:border-blue-500/40 bg-white dark:bg-slate-900 text-slate-900 dark:text-white',
           description: `
             <div class="space-y-2">
-              <div class="border-b border-slate-700/60 pb-1.5">
-                <h4 class="text-xs font-extrabold text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
+              <div class="border-b border-slate-200 dark:border-slate-700/60 pb-1.5">
+                <h4 class="text-xs font-extrabold text-blue-600 dark:text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
               </div>
-              <p class="text-[11px] text-slate-200 leading-relaxed">Tap <strong>Set Up My Credentials</strong> below to enter your licence and attestation details and activate your live Dashboard.</p>
+              <p class="text-[11px] text-slate-600 dark:text-slate-200 leading-relaxed">Tap <strong>Set Up My Credentials</strong> below to enter your licence and attestation details and activate your live Dashboard.</p>
               <div class="pt-0.5">
                 <button type="button" onclick="window.pauseTourForCredentials()" class="w-full py-2 px-2.5 rounded-lg text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white shadow-md active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5">
                   <span>Set Up My Credentials</span>
