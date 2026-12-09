@@ -1,0 +1,41 @@
+# ./.github/workflows/update-festive.yml (0812_R101)
+# Automated Malaysian Festive Config Sync for CertiFly PWA
+
+name: Update Festive Config
+
+on:
+  schedule:
+    # Runs at 00:00 MYT (16:00 UTC) on the 1st and 15th of every month
+    - cron: '0 16 1,15 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync-festive-config:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Sync Malaysian public holidays to festive-config.json
+        run: node scripts/sync-festive-config.mjs
+
+      - name: Commit and push updated festive-config.json if changed
+        run: |
+          if git diff --quiet assets/festive-config.json; then
+            echo "No changes to assets/festive-config.json."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/festive-config.json
+            git commit -m "chore(festive): auto-sync Malaysian holiday dates"
+            git push
+          fi
