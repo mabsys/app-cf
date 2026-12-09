@@ -217,7 +217,7 @@ class StandbyFDPEngine {
       fdpStartUTC = standbyStartUTC;
       fdpStartLocal = standbyStartLocal;
       notes.push(
-        `Airport Standby Applied (CAD 1901 2.9.2 / OM-A 7.5.7): FDP clock starts at standby start (${this.formatDateTime(standbyStartLocal)} LT). ` +
+        `Airport Standby Applied (CAD 1901 2.9.2 / OM-A 7.5.7): FDP clock starts at standby start (${this.formatDateTime(standbyStartLocal).slice(11)} LT). ` +
         `${this.formatHoursToHHMM(standbyDurationHours)} spent on airport standby counts 1:1 as ground duty toward FDP.`
       );
       if (standbyDurationHours >= baseTableFDPHours) {
