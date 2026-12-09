@@ -1,8 +1,8 @@
-// ./sw.js (2211_R202) - CertiFly PWA Offline Service Worker Engine
+// ./sw.js (0912_R217) - CertiFly PWA Offline Service Worker Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
-const CACHE_NAME = 'cf-2.0.7a';
+const CACHE_NAME = 'cf-2.0.8-B';
 
 // COMPLETE ASSET MANIFEST: Pre-caches app shell, engines, views, modals, and PDF guides for offline cockpit use
 const ASSETS_TO_CACHE = [
@@ -10,6 +10,7 @@ const ASSETS_TO_CACHE = [
   'main.js',
   'manifest.json',
   'css/style.css',
+  'css/driver.css',
 
   // Core Utilities & Component Shells
   'js/config.js',
@@ -29,6 +30,7 @@ const ASSETS_TO_CACHE = [
   'js/components/topbar.js',
   'js/components/dock.js',
   'js/components/menu.js',
+  'js/components/onboardingDriver.js',
 
   // Dedicated View Modules
   'js/views/dashboard.js',
@@ -57,6 +59,7 @@ const ASSETS_TO_CACHE = [
   'js/engines/ppc-validity-calculator.js',
 
   // Vendor Dependencies & Web Workers
+  'js/vendor/driver.js',
   'js/vendor/anime.min.js',
   'js/vendor/qr-scanner.umd.min.js',
   'js/vendor/qr-scanner-worker.min.js',
@@ -79,9 +82,9 @@ const ASSETS_TO_CACHE = [
 // INSTALL: Pre-cache the App Shell, Modules, and User Guides
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
+    caches.open(CACHE_NAME).then(async (cache) => {
       console.log('CertiFly: Pre-caching complete App Shell & modular sub-systems...');
-      return cache.addAll(ASSETS_TO_CACHE);
+      await cache.addAll(ASSETS_TO_CACHE);
     }).catch((err) => {
       console.warn('CertiFly SW install cache warning:', err);
     })
@@ -124,7 +127,10 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => caches.match(event.request))
+        .catch(async () => {
+          const cached = await caches.match(event.request);
+          return cached || new Response('{}', { status: 404, headers: { 'Content-Type': 'application/json' } });
+        })
     );
     return;
   }
@@ -144,10 +150,12 @@ self.addEventListener('fetch', (event) => {
         }
         return networkResponse;
       });
-    }).catch(() => {
+    }).catch(async () => {
       if (event.request.mode === 'navigate') {
-        return caches.match('index.html');
+        const indexMatch = await caches.match('index.html');
+        if (indexMatch) return indexMatch;
       }
+      return new Response('Asset unavailable offline', { status: 404, headers: { 'Content-Type': 'text/plain' } });
     })
   );
 });
