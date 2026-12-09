@@ -1,7 +1,8 @@
+// ./js/engines/standby-fdp-calculator.js (0912_R101) - Standby Call-Out FDP Deductor Engine
 /**
  * Standby Call-Out FDP Deductor Engine for Flight Crew
  * Grounded in CAD 1901 Section 2.9 and OM-A Section 7.5.7 Regulations
- * 
+ *
  * Tailored specifically for Flight Crew only (disregards Cabin Crew rules).
  */
 
@@ -88,7 +89,7 @@ class StandbyFDPEngine {
 
   /**
    * Main Standby Call-Out FDP Calculator Engine
-   * 
+   *
    * @param {Object} params
    * @param {string} params.standbyStartISO - UTC ISO string for standby start (e.g. "2026-10-25T00:00:00Z")
    * @param {string} params.calloutReportISO - UTC ISO string for call-out report time (e.g. "2026-10-25T07:30:00Z")
@@ -100,7 +101,7 @@ class StandbyFDPEngine {
    * @param {number} [params.flightCrewCount=2] - Number of flight crew (2, 3, or 4)
    * @param {number} [params.sectorsPlanned=1] - Number of flight sectors planned
    * @param {number} [params.longestSectorHours=0] - Longest sector duration in hours
-   * 
+   *
    * @returns {Object} Standby case assessment, FDP deduction, net permissible FDP, and cutoff timestamps.
    */
   static calculateStandbyFDP(params) {
@@ -128,6 +129,7 @@ class StandbyFDPEngine {
       throw new Error('Call-out report time cannot be earlier than standby start time.');
     }
 
+    const normalizedLocation = String(standbyLocation || 'HOME').toUpperCase() === 'AIRPORT' ? 'AIRPORT' : 'HOME';
     const notes = [];
     const warnings = [];
 
@@ -173,11 +175,11 @@ class StandbyFDPEngine {
     const standbyLocalHour = standbyStartLocal.getUTCHours();
     const isNightStandby = (standbyLocalHour >= 22 || standbyLocalHour < 8);
 
-    if (standbyLocation === 'HOME' && isNightStandby && noticeGivenHours <= 2.0) {
+    if (normalizedLocation === 'HOME' && isNightStandby && noticeGivenHours <= 2.0) {
       activeBand = reportBand;
       bandDeterminationReason = 'Night Home Standby Rule: Standby undertaken at home between 2200-0800 with <= 2h notice; FDP time band determined by actual report time.';
       notes.push(bandDeterminationReason);
-    } else if (standbyLocation === 'AIRPORT') {
+    } else if (normalizedLocation === 'AIRPORT') {
       activeBand = standbyBand;
       bandDeterminationReason = 'Airport Immediate Readiness: FDP time band strictly determined by standby start time.';
       notes.push(bandDeterminationReason);
@@ -204,8 +206,26 @@ class StandbyFDPEngine {
     let caseLabel = 'Case A (< 6 Hours Standby Completed)';
     let excessStandbyHours = 0;
     let fdpDeductionHours = 0;
+    let fdpStartUTC = reportDateUTC;
+    let fdpStartLocal = reportDateLocal;
 
-    if (standbyDurationHours < 6.0) {
+    if (normalizedLocation === 'AIRPORT') {
+      caseType = 'AIRPORT_STANDBY';
+      caseLabel = 'Airport Standby (FDP Starts at Standby Start)';
+      excessStandbyHours = 0;
+      fdpDeductionHours = standbyDurationHours;
+      fdpStartUTC = standbyStartUTC;
+      fdpStartLocal = standbyStartLocal;
+      notes.push(
+        `Airport Standby Applied (CAD 1901 2.9.2 / OM-A 7.5.7): FDP clock starts at standby start (${this.formatDateTime(standbyStartLocal)} LT). ` +
+        `${this.formatHoursToHHMM(standbyDurationHours)} spent on airport standby counts 1:1 as ground duty toward FDP.`
+      );
+      if (standbyDurationHours >= baseTableFDPHours) {
+        warnings.push(
+          `FDP EXHAUSTED: Time spent on airport standby (${this.formatHoursToHHMM(standbyDurationHours)}) has reached or exceeded the base allowable FDP (${this.formatHoursToHHMM(baseTableFDPHours)}).`
+        );
+      }
+    } else if (standbyDurationHours < 6.0) {
       caseType = 'CASE_A';
       caseLabel = 'Case A (< 6 Hours Standby Completed)';
       excessStandbyHours = 0;
@@ -219,11 +239,13 @@ class StandbyFDPEngine {
       notes.push(`Case B Applied: Standby completed is ${this.formatHoursToHHMM(standbyDurationHours)} (>= 6 hours). Allowable FDP reduced by excess standby of ${this.formatHoursToHHMM(excessStandbyHours)}.`);
     }
 
-    // Net Permissible FDP
+    // Net Permissible FDP (Remaining from Call-Out)
     const netPermissibleFDPHours = Math.max(0, baseTableFDPHours - fdpDeductionHours);
 
     // Latest On-Chocks Cutoff Timestamp
-    const cutoffUTC = new Date(reportDateUTC.getTime() + netPermissibleFDPHours * 3600 * 1000);
+    const cutoffUTC = normalizedLocation === 'AIRPORT'
+      ? new Date(standbyStartUTC.getTime() + baseTableFDPHours * 3600 * 1000)
+      : new Date(reportDateUTC.getTime() + netPermissibleFDPHours * 3600 * 1000);
     const cutoffLocal = new Date(cutoffUTC.getTime() + localTimezoneOffsetHours * 3600 * 1000);
 
     return {
@@ -231,7 +253,7 @@ class StandbyFDPEngine {
       standbyDurationFormatted: this.formatHoursToHHMM(standbyDurationHours),
       caseType,
       caseLabel,
-      standbyLocation,
+      standbyLocation: normalizedLocation,
       standbyBand,
       reportBand,
       activeBand,
@@ -247,6 +269,8 @@ class StandbyFDPEngine {
       netPermissibleFDPFormatted: this.formatHoursToHHMM(netPermissibleFDPHours),
       standbyStartUTC: this.formatDateTime(standbyStartUTC),
       standbyStartLocal: this.formatDateTime(standbyStartLocal),
+      fdpStartUTC: this.formatDateTime(fdpStartUTC),
+      fdpStartLocal: this.formatDateTime(fdpStartLocal),
       reportTimestampUTC: this.formatDateTime(reportDateUTC),
       reportTimestampLocal: this.formatDateTime(reportDateLocal),
       cutoffTimestampUTC: this.formatDateTime(cutoffUTC),
@@ -261,7 +285,8 @@ if (typeof module !== 'undefined' && module.exports) {
   module.exports = StandbyFDPEngine;
 }
 
-export { StandbyFDPEngine }; 
-export function calculateStandbyDeduction(params) { 
-  return StandbyFDPEngine.calculateStandbyFDP(params); 
+export { StandbyFDPEngine };
+
+export function calculateStandbyDeduction(params) {
+  return StandbyFDPEngine.calculateStandbyFDP(params);
 }
