@@ -1,4 +1,4 @@
-// ./js/tools.js (0912_R445) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
+// ./js/tools.js (0912_R446) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -1160,18 +1160,22 @@ export function normalizeOutput(toolType, rawResult) {
     }
 
     case 'standby': {
+      const isAirport = rawResult ? (rawResult.caseType === 'AIRPORT_STANDBY' || rawResult.standbyLocation === 'AIRPORT') : false;
       const isCaseB = rawResult ? (rawResult.caseType === 'CASE_B') : false;
       const isExceeded = rawResult && rawResult.warnings && rawResult.warnings.length > 0;
+      const isFdpExhausted = isAirport && rawResult && rawResult.netPermissibleFDPHours <= 0;
       
       let statusTheme = 'emerald';
-      let statusBadge = isCaseB ? 'CASE B (>= 6H STBY)' : 'CASE A (< 6H STBY)';
+      let statusBadge = isAirport
+        ? 'AIRPORT STANDBY (1:1 DUTY)'
+        : (isCaseB ? 'CASE B (>= 6H STBY)' : 'CASE A (< 6H STBY)');
       let statusClass = 'bg-emerald-600';
 
       if (isExceeded) {
         statusTheme = 'rose';
-        statusBadge = 'STBY LIMIT EXCEEDED (>12H)';
+        statusBadge = isFdpExhausted ? 'AIRPORT FDP EXHAUSTED' : 'STBY LIMIT EXCEEDED (>12H)';
         statusClass = 'bg-rose-600';
-      } else if (isCaseB) {
+      } else if (isCaseB || (isAirport && rawResult && rawResult.fdpDeductionHours > 0)) {
         statusTheme = 'amber';
         statusClass = 'bg-amber-600';
       }
@@ -1212,9 +1216,11 @@ export function normalizeOutput(toolType, rawResult) {
         ? `${rawResult.fdpDeductionFormatted.replace(':', 'h ')}m` 
         : '00h 00m';
 
-      const caseRationaleStr = isCaseB 
-        ? `Case B (≥ 6h)\n${deductionStr} Excess Deducted`
-        : `Case A (< 6h)\nNo Deduction Required`;
+      const caseRationaleStr = isAirport
+        ? `Airport Readiness\nFDP Clock From Start`
+        : (isCaseB
+          ? `Case B (≥ 6h)\n${deductionStr} Excess Deducted`
+          : `Case A (< 6h)\nNo Deduction Required`);
 
       const calcNotes = (rawResult && rawResult.notes && Array.isArray(rawResult.notes)) ? [...rawResult.notes] : [];
       if (isExceeded && rawResult && rawResult.warnings) {
@@ -1759,7 +1765,7 @@ export function resetToolInputs(toolId) {
     const relIn = document.getElementById('input-maxfdp-relief');
     const relDisp = document.getElementById('btn-maxfdp-relief-display');
     if (relIn) relIn.value = 'NONE';
-    if (relDisp) relDisp.textContent = 'None';
+    if (relDisp) relDisp.textContent = 'None (Unaugmented)';
 
     const mLongestIn = document.getElementById('modal-maxfdp-longest-sector');
     const mSplitIn = document.getElementById('modal-maxfdp-split-rest');
