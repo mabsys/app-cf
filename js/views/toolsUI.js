@@ -126,7 +126,7 @@ const DISPLAY_ID_MAP = {
 };
 
 const RELIEF_LABEL_MAP = {
-  'NONE': 'None (Unaugmented)',
+  'NONE': 'None',
   'CLASS_1_BUNK': 'Class 1 Bunk',
   'BUNK': 'Class 1 Bunk',
   'CLASS_2_SEAT': 'Class 2 Seat',
