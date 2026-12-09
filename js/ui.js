@@ -1,4 +1,4 @@
-// ./js/ui.js (0112_R453) - View Switching & UI Management
+// ./js/ui.js (0912_R454) - View Switching & UI Management
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -758,6 +758,16 @@ export function showView(viewId, defaultTab = null) {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
+export function showDashboardOverview() {
+  stopScanner();
+  if (typeof window.renderDashboardView === "function") {
+    window.renderDashboardView();
+  } else {
+    showView("dashboard-view", "overview");
+  }
+  switchResultTab("overview");
+}
+
 export function showScannerView() {
   const scannerView = document.getElementById("scanner-view");
   const isAlreadyVisible = scannerView && !scannerView.classList.contains("hidden");
@@ -1388,6 +1398,7 @@ export function checkAttestationFreshnessGlobal() {
 
 if (typeof window !== 'undefined') {
   window.showView = showView;
+  window.showDashboardOverview = showDashboardOverview;
   window.showScannerView = showScannerView;
   window.switchResultTab = switchResultTab;
   window.openMenu = openMenu;
