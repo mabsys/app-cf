@@ -1759,7 +1759,7 @@ export function resetToolInputs(toolId) {
     const relIn = document.getElementById('input-maxfdp-relief');
     const relDisp = document.getElementById('btn-maxfdp-relief-display');
     if (relIn) relIn.value = 'NONE';
-    if (relDisp) relDisp.textContent = 'None (Unaugmented)';
+    if (relDisp) relDisp.textContent = 'None';
 
     const mLongestIn = document.getElementById('modal-maxfdp-longest-sector');
     const mSplitIn = document.getElementById('modal-maxfdp-split-rest');
