@@ -1,4 +1,4 @@
-// ./js/views/toolsUI.js (0412_R106) - CertiFly Tools View UI & Gesture Controller
+// ./js/views/toolsUI.js (0912_R107) - CertiFly Tools View UI & Gesture Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -113,6 +113,43 @@ export function initToolsUI() {
 // EFB MODAL OBSERVERS FOR HIDDEN INPUTS
 // ----------------------------------------------------------------------------
 
+const DISPLAY_ID_MAP = {
+  'input-med-license-type': 'btn-med-license-display',
+  'input-med-age-bracket': 'btn-med-age-display',
+  'input-recency-capacity': 'btn-recency-capacity-display',
+  'input-maxfdp-acclimatised': 'btn-maxfdp-acclim-display',
+  'input-maxfdp-relief': 'btn-maxfdp-relief-display',
+  'input-preflight-duty-hours': 'btn-preflight-duty-display',
+  'input-preflight-location': 'btn-preflight-loc-display',
+  'input-preflight-travel-time': 'btn-preflight-travel-display',
+  'input-preflight-discretion-reduction': 'btn-preflight-discretion-display'
+};
+
+const RELIEF_LABEL_MAP = {
+  'NONE': 'None (Unaugmented)',
+  'CLASS_1_BUNK': 'Class 1 Bunk',
+  'BUNK': 'Class 1 Bunk',
+  'CLASS_2_SEAT': 'Class 2 Seat',
+  'SEAT': 'Class 2 Seat'
+};
+
+const CAPACITY_LABEL_MAP = {
+  'PIC': 'Captain (PIC)',
+  'FO': 'First Officer (FO)'
+};
+
+const AGE_BRACKET_LABEL_MAP = {
+  'UNDER_40': 'Under 40',
+  '40_TO_59': '40 to 59',
+  '60_PLUS': '60 & Above'
+};
+
+const DISCRETION_LABEL_MAP = {
+  '0': 'None (0h)',
+  '0.5': '0.5 Hours',
+  '1': '1.0 Hour'
+};
+
 export function observeHiddenInputs() {
   const hiddenInputs = document.querySelectorAll('.tool-card input[type="hidden"]');
   hiddenInputs.forEach(input => {
@@ -124,19 +161,32 @@ export function observeHiddenInputs() {
         if (mutation.type === 'attributes' && mutation.attributeName === 'value') {
           const inputId = input.id;
           const val = input.value;
-          const displayId = `btn-${inputId.replace('input-', '')}-display`;
+          const displayId = DISPLAY_ID_MAP[inputId] || `btn-${inputId.replace('input-', '')}-display`;
           const displayElem = document.getElementById(displayId);
+
           if (displayElem) {
             if (inputId.includes('sectors')) {
               const num = parseInt(val, 10) || 1;
               displayElem.textContent = num === 1 ? '1 Sector' : `${num} Sectors`;
+            } else if (inputId === 'input-maxfdp-relief') {
+              displayElem.textContent = RELIEF_LABEL_MAP[val] || val;
+            } else if (inputId === 'input-recency-capacity') {
+              displayElem.textContent = CAPACITY_LABEL_MAP[val] || val;
+            } else if (inputId === 'input-med-age-bracket') {
+              displayElem.textContent = AGE_BRACKET_LABEL_MAP[val] || val;
+            } else if (inputId === 'input-preflight-location') {
+              displayElem.textContent = val === 'OUTSTATION' ? 'Outstation' : 'Home Base (KUL)';
             } else if (inputId.includes('location')) {
               displayElem.textContent = val === 'AIRPORT' ? 'Airport' : 'Home';
             } else if (inputId.includes('acclimatised')) {
-              displayElem.textContent = val === 'true' || val === 'ACCLIMATISED' ? 'Acclimatised' : 'Not Acclimatised';
+              displayElem.textContent = val === 'true' || val === 'ACCLIMATISED' ? 'Acclimatised' : 'Unacclimatised';
             } else if (inputId.includes('duty-hours')) {
               const hrs = parseFloat(val) || 0;
               displayElem.textContent = hrs === 1 ? '1 Hour' : `${hrs} Hours`;
+            } else if (inputId === 'input-preflight-travel-time') {
+              displayElem.textContent = `${val} Mins`;
+            } else if (inputId === 'input-preflight-discretion-reduction') {
+              displayElem.textContent = DISCRETION_LABEL_MAP[val] || `${val} Hours`;
             } else {
               displayElem.textContent = val;
             }
