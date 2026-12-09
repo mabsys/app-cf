@@ -1,4 +1,4 @@
-// ./js/tools.js (0412_R444) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
+// ./js/tools.js (0912_R445) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -1696,7 +1696,7 @@ export function resetToolInputs(toolId) {
     if (varDateInput) varDateInput.value = '';
 
     const capDisplay = document.getElementById('btn-recency-capacity-display');
-    if (capDisplay) capDisplay.innerText = 'PIC (Captain)';
+    if (capDisplay) capDisplay.innerText = 'Captain (PIC)';
 
     const flightDateDisplay = document.getElementById('input-recency-flight-date-display');
     if (flightDateDisplay) flightDateDisplay.innerText = 'Select Date';
@@ -1759,7 +1759,7 @@ export function resetToolInputs(toolId) {
     const relIn = document.getElementById('input-maxfdp-relief');
     const relDisp = document.getElementById('btn-maxfdp-relief-display');
     if (relIn) relIn.value = 'NONE';
-    if (relDisp) relDisp.textContent = 'None';
+    if (relDisp) relDisp.textContent = 'None (Unaugmented)';
 
     const mLongestIn = document.getElementById('modal-maxfdp-longest-sector');
     const mSplitIn = document.getElementById('modal-maxfdp-split-rest');
