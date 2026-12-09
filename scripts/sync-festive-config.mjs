@@ -1,4 +1,4 @@
-// ./scripts/sync-festive-config.mjs (0812_R101) - Automated Malaysian Holiday Sync for CertiFly
+// ./scripts/sync-festive-config.mjs (0812_R102) - Automated Malaysian Holiday Sync for CertiFly
 // Fetches JPM BKPP / JAKIM gazette holiday data (Primary: Malaysia Calendar API, Fallback: Malaysia Holiday API)
 // and updates ./assets/festive-config.json with Tier 1-3 padding windows and overlap normalization.
 
@@ -69,7 +69,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Merry Christmas!',
     icon: 'snow-sparkle',
     stickerUrl: './assets/festive/xmas.png',
-    match: (t) => t.includes('christmas') || t.includes('hari krismas') || t.includes('hari natal')
+    match: (t) => (t.includes('christmas') || t.includes('hari krismas') || t.includes('hari natal')) && !t.includes('eve')
   },
   {
     key: 'merdeka',
@@ -79,7 +79,10 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Selamat Hari Merdeka!',
     icon: 'flag-star',
     stickerUrl: './assets/festive/merdeka.png',
-    match: (t) => t.includes('hari kebangsaan') || t.includes('national day') || t.includes('merdeka')
+    match: (t) =>
+      (t.includes('hari kebangsaan') || t.includes('national day') || /\bmerdeka\b/.test(t)) &&
+      !t.includes('sarawak') &&
+      !t.includes('pengisytiharan')
   },
   {
     key: 'hari_malaysia',
