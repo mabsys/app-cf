@@ -1,5 +1,5 @@
 {
-  "version": "2026.4",
+  "version": "2026.5",
   "updatedAt": "2026-12-09",
   "remoteConfigUrl": "./assets/festive-config.json",
   "events": [
@@ -49,24 +49,11 @@
       "officialStartDate": "2026-02-19",
       "officialEndDate": "2026-02-19",
       "startDate": "2026-02-19",
-      "endDate": "2026-02-19",
+      "endDate": "2026-02-20",
       "themeColor": "#10b981",
       "badgeText": "Salam Ramadan Al-Mubarak!",
       "icon": "crescent-star",
       "stickerUrl": "./assets/festive/ramadan.png"
-    },
-    {
-      "id": "merdeka_2026_1",
-      "name": "National Day (Merdeka)",
-      "tier": 2,
-      "officialStartDate": "2026-02-20",
-      "officialEndDate": "2026-02-20",
-      "startDate": "2026-02-20",
-      "endDate": "2026-02-21",
-      "themeColor": "#3b82f6",
-      "badgeText": "Selamat Hari Merdeka!",
-      "icon": "flag-star",
-      "stickerUrl": "./assets/festive/merdeka.png"
     },
     {
       "id": "hari_raya_aidilfitri_2026",
@@ -147,20 +134,7 @@
       "stickerUrl": "./assets/festive/gawai.png"
     },
     {
-      "id": "merdeka_2026_2",
-      "name": "National Day (Merdeka)",
-      "tier": 2,
-      "officialStartDate": "2026-07-22",
-      "officialEndDate": "2026-07-22",
-      "startDate": "2026-07-19",
-      "endDate": "2026-07-23",
-      "themeColor": "#3b82f6",
-      "badgeText": "Selamat Hari Merdeka!",
-      "icon": "flag-star",
-      "stickerUrl": "./assets/festive/merdeka.png"
-    },
-    {
-      "id": "merdeka_2026_3",
+      "id": "merdeka_2026",
       "name": "National Day (Merdeka)",
       "tier": 2,
       "officialStartDate": "2026-08-31",
@@ -202,9 +176,9 @@
       "id": "christmas_2026",
       "name": "Christmas Day",
       "tier": 1,
-      "officialStartDate": "2026-12-24",
+      "officialStartDate": "2026-12-25",
       "officialEndDate": "2026-12-25",
-      "startDate": "2026-12-17",
+      "startDate": "2026-12-18",
       "endDate": "2026-12-28",
       "themeColor": "#38bdf8",
       "badgeText": "Merry Christmas!",
@@ -262,19 +236,6 @@
       "badgeText": "Salam Ramadan Al-Mubarak!",
       "icon": "crescent-star",
       "stickerUrl": "./assets/festive/ramadan.png"
-    },
-    {
-      "id": "merdeka_2027_1",
-      "name": "National Day (Merdeka)",
-      "tier": 2,
-      "officialStartDate": "2027-02-20",
-      "officialEndDate": "2027-02-20",
-      "startDate": "2027-02-17",
-      "endDate": "2027-02-21",
-      "themeColor": "#3b82f6",
-      "badgeText": "Selamat Hari Merdeka!",
-      "icon": "flag-star",
-      "stickerUrl": "./assets/festive/merdeka.png"
     },
     {
       "id": "hari_raya_aidilfitri_2027",
@@ -355,20 +316,7 @@
       "stickerUrl": "./assets/festive/gawai.png"
     },
     {
-      "id": "merdeka_2027_2",
-      "name": "National Day (Merdeka)",
-      "tier": 2,
-      "officialStartDate": "2027-07-22",
-      "officialEndDate": "2027-07-22",
-      "startDate": "2027-07-19",
-      "endDate": "2027-07-23",
-      "themeColor": "#3b82f6",
-      "badgeText": "Selamat Hari Merdeka!",
-      "icon": "flag-star",
-      "stickerUrl": "./assets/festive/merdeka.png"
-    },
-    {
-      "id": "merdeka_2027_3",
+      "id": "merdeka_2027",
       "name": "National Day (Merdeka)",
       "tier": 2,
       "officialStartDate": "2027-08-31",
@@ -410,9 +358,9 @@
       "id": "christmas_2027",
       "name": "Christmas Day",
       "tier": 1,
-      "officialStartDate": "2027-12-24",
+      "officialStartDate": "2027-12-25",
       "officialEndDate": "2027-12-25",
-      "startDate": "2027-12-17",
+      "startDate": "2027-12-18",
       "endDate": "2027-12-28",
       "themeColor": "#38bdf8",
       "badgeText": "Merry Christmas!",
