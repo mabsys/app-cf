@@ -356,8 +356,8 @@ export const menuHTML = `
               <path d="M1.946 9.315c-.522-.174-.527-.455.01-.634l19.087-6.362c.529-.176.832.12.684.638l-5.454 19.086c-.15.529-.455.547-.679.045L12 14l6-8-8 6-8.054-2.685z"></path></svg></span>
               <span class="relative text-[10px] align-middle italic font-medium text-slate-500 dark:text-slate-400 text-start"></span>
               <span class="text-[10px] text-slate-600 dark:text-slate-400 pl-4">by pilots, for pilots..</span></h4>
-              <p class="text-[10px] font-black text-slate-800 dark:text-slate-400 uppercase pt-1">DISCLAIMER</p>
-              <p class="text-[10px] text-slate-800 dark:text-slate-200">CertiFly is a supplementary tool designed to enhance safety and efficiency. Flight crew remain responsible for verifying all licence, qualification, and recency information against official records using established cross-checking procedures.</p>
+              <p class="text-[10px] font-bold text-orange-400 dark:text-orange-400 uppercase pt-1">DISCLAIMER</p>
+              <p class="text-[10px] text-slate-800 dark:text-slate-200">CertiFly is a supplementary tool designed to support compliance and operational efficiency. Flight crew remain responsible for verifying all licence, qualification, and recency details against official records using established cross-checking procedures.</p>
             </div>    
           </div>
         </div>
@@ -395,8 +395,8 @@ export const menuHTML = `
   <!-- Header Bar -->
   <div class="w-full max-w-md flex items-center justify-between pt-2 px-2 shrink-0">
     <div class="flex flex-col items-center w-full gap-1">
-      <span class="text-base font-black tracking-wide text-blue-400 uppercase">Flappy Pilot Challenge</span>
-      <span class="text-[12px] font-bold px-2.5 py-0.5 rounded-full bg-blue-900/60 text-blue-300 border border-blue-700/50">See how good you are?</span>
+      <span class="text-xl font-black tracking-wide text-blue-400 uppercase">Flappy Pilot Challenge</span>
+      <span class="hidden text-[12px] font-bold px-2.5 py-0.5 rounded-full bg-blue-900/60 text-blue-300 border border-blue-700/50">See how good you are?</span>
     </div>
     <button id="close-flappy-modal-btn" type="button" onclick="if(typeof closeEasterEggModal === 'function') closeEasterEggModal();" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-sm font-bold transition-all active:scale-95 cursor-pointer">
       ✕
