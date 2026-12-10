@@ -1,29 +1,58 @@
-// js/storage.js (0411_R362) - CertiFly Storage Engine (LocalStorage & IndexedDB)
+// js/storage.js (0912_R385) - CertiFly Storage Engine (LocalStorage & IndexedDB)
 
 const DB_NAME = 'CertiFlyDB';
 const DB_VERSION = 1;
 const STORE_NAME = 'pdf_blobs';
 
+let persistentStorageAttempted = false;
+
+export async function requestPersistentStorage() {
+  if (typeof navigator === 'undefined' || !navigator.storage || !navigator.storage.persisted) {
+    return false;
+  }
+  try {
+    const isPersisted = await navigator.storage.persisted();
+    if (isPersisted) {
+      return true;
+    }
+    if (persistentStorageAttempted || !navigator.storage.persist) {
+      return false;
+    }
+    persistentStorageAttempted = true;
+    const granted = await navigator.storage.persist();
+    console.log(`Persisted storage granted: ${granted}`);
+    return granted;
+  } catch (e) {
+    console.warn('Persistent storage check/request failed:', e);
+    return false;
+  }
+}
+
 // IndexedDB Helper Initialization
+
 function openDB() {
   return new Promise((resolve, reject) => {
     if (!window.indexedDB) {
       reject(new Error('IndexedDB is not supported in this environment.'));
       return;
     }
+
     const request = indexedDB.open(DB_NAME, DB_VERSION);
+
     request.onupgradeneeded = (event) => {
       const db = event.target.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) {
         db.createObjectStore(STORE_NAME);
       }
     };
+
     request.onsuccess = (event) => resolve(event.target.result);
     request.onerror = (event) => reject(event.target.error);
   });
 }
 
 // Low-level Blob Storage Operations
+
 export async function getIndexedDBBlob(key) {
   try {
     const db = await openDB();
@@ -59,6 +88,7 @@ export async function setIndexedDBBlob(key, blob) {
         console.warn('Failed to convert blob to ArrayBuffer, storing as-is:', err);
       }
     }
+
     const db = await openDB();
     return new Promise((resolve, reject) => {
       const tx = db.transaction(STORE_NAME, 'readwrite');
@@ -90,6 +120,7 @@ export async function removeIndexedDBBlob(key) {
 }
 
 // MAB Attestation PDF & JSON Local Storage Helpers
+
 export async function getAttestationPdf() {
   return await getIndexedDBBlob('attestation_pdf_blob');
 }
@@ -128,6 +159,7 @@ export function clearAttestationData() {
 }
 
 // MAB Qualification Slip (QS) PDF & JSON Local Storage Helpers
+
 export async function getQualificationSlipPdf() {
   return await getIndexedDBBlob('qualification_slip_pdf_blob');
 }
@@ -166,6 +198,7 @@ export function clearQualificationSlipData() {
 }
 
 // Scan History & LocalStorage Constants
+
 let scanHistory = [];
 try {
   const raw = localStorage.getItem('scan_history');
@@ -279,14 +312,12 @@ export function togglePinRecord(recordId) {
 export function deleteHistoryRecords(recordIds = []) {
   if (!Array.isArray(recordIds) || recordIds.length === 0) return [];
   const targetIds = new Set(recordIds.map(id => String(id)));
-
   scanHistory = scanHistory.filter(item => item && !targetIds.has(String(item.id)));
   try {
     localStorage.setItem('scan_history', JSON.stringify(scanHistory));
   } catch (e) {
     console.error('Failed to update scan_history after deletion:', e);
   }
-
   if (typeof window !== 'undefined' && typeof window.renderHistoryList === 'function') {
     window.renderHistoryList();
   }
@@ -296,20 +327,17 @@ export function deleteHistoryRecords(recordIds = []) {
 export function bulkPinHistoryRecords(recordIds = [], pinState = true) {
   if (!Array.isArray(recordIds) || recordIds.length === 0) return;
   const targetIds = new Set(recordIds.map(id => String(id)));
-
   scanHistory.forEach(item => {
     if (item && targetIds.has(String(item.id))) {
       item.isPinned = pinState;
       item.pinned = pinState;
     }
   });
-
   try {
     localStorage.setItem('scan_history', JSON.stringify(scanHistory));
   } catch (e) {
     console.error('Failed to update pin states in scan_history:', e);
   }
-
   if (typeof window !== 'undefined' && typeof window.renderHistoryList === 'function') {
     window.renderHistoryList();
   }
@@ -319,6 +347,7 @@ if (typeof window !== 'undefined') {
   window.togglePinRecord = togglePinRecord;
   window.deleteHistoryRecords = deleteHistoryRecords;
   window.bulkPinHistoryRecords = bulkPinHistoryRecords;
+  window.requestPersistentStorage = requestPersistentStorage;
 }
 
 export function saveToHistory(results, originalUrl) {
@@ -332,16 +361,14 @@ export function saveToHistory(results, originalUrl) {
       }).replace(',', ', ');
 
   const licenseNo = (results.pilotDetails && results.pilotDetails.licenseNo) || '';
-  const pilotName = (results.pilotDetails && results.pilotDetails.name && results.pilotDetails.name !== '-') 
-    ? results.pilotDetails.name 
+  const pilotName = (results.pilotDetails && results.pilotDetails.name && results.pilotDetails.name !== '-')
+    ? results.pilotDetails.name
     : 'External Crew Member';
   const licenseType = (results.pilotDetails && results.pilotDetails.licenseType) || 'ATPL(A)';
-
   const id = String(licenseNo || (originalUrl ? originalUrl.trim() : Date.now()));
 
   const existingIndex = scanHistory.findIndex(item => item && (String(item.id) === id || (originalUrl && item.url === originalUrl)));
   let isPinned = false;
-
   if (existingIndex !== -1) {
     isPinned = Boolean(scanHistory[existingIndex].isPinned);
     scanHistory.splice(existingIndex, 1);
@@ -369,6 +396,7 @@ export function saveToHistory(results, originalUrl) {
   }
 
   renderHistoryList();
+  requestPersistentStorage();
 }
 
 export function clearHistory() {
@@ -430,6 +458,7 @@ export function renderHistoryList() {
     window.renderHistoryList();
     return;
   }
+
   initHistoryListControls();
 
   const container = document.getElementById('recent-pilots-list') || document.getElementById('history-list');
@@ -482,7 +511,6 @@ export function renderHistoryList() {
 
   let filtered = scanHistory.filter(item => {
     if (!item) return false;
-
     if (currentHistoryFilter === 'VALID' && item.overallStatus !== 'VALID') return false;
     if (currentHistoryFilter === 'EXPIRING' && item.overallStatus !== 'EXPIRING_SOON') return false;
     if (currentHistoryFilter === 'EXPIRED' && item.overallStatus !== 'EXPIRED') return false;
@@ -511,8 +539,7 @@ export function renderHistoryList() {
 
   container.innerHTML = filtered.map(item => {
     if (!item) return '';
-
-    const safeId = String(item.id || '').replace(/'/g, "\'");
+    const safeId = String(item.id || '').replace(/'/g, "\\'");
     let badgeClass = 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60';
     let badgeText = 'Valid';
 
@@ -636,6 +663,7 @@ export function setTextSize(size) {
 }
 
 // Reset / Clear All App Storage
+
 export async function clearAllAppData() {
   try {
     localStorage.clear();
