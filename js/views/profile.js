@@ -1,4 +1,4 @@
-// ./js/views/profile.js (1911_R105) - CertiFly Pilot Profile & Credentials Engine
+// ./js/views/profile.js (0912_R107) - CertiFly Pilot Profile & Credentials Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -7,11 +7,12 @@ import { openPdfViewerModal } from '../modals/pdfViewerModal.js';
 import { PROXY_URL } from '../config.js';
 import { parseLicenseDOM } from '../caamParser.js';
 import { parseAttestationText, validateAttestationContent, parseQualificationSlipText, validateQualificationSlipContent } from '../parser.js';
-import { 
-  getProfileData, saveProfileData, clearProfileData, 
-  getThresholdDays, getFreshnessLimit, 
+import {
+  getProfileData, saveProfileData, clearProfileData,
+  getThresholdDays, getFreshnessLimit,
   getAttestationPdf, setAttestationPdf, removeAttestationPdf, getAttestationData, setAttestationData, clearAttestationData,
-  getQualificationSlipPdf, setQualificationSlipPdf, removeQualificationSlipPdf, getQualificationSlipData, setQualificationSlipData, clearQualificationSlipData 
+  getQualificationSlipPdf, setQualificationSlipPdf, removeQualificationSlipPdf, getQualificationSlipData, setQualificationSlipData, clearQualificationSlipData,
+  requestPersistentStorage
 } from '../storage.js';
 import { startScanner, stopScanner } from '../scanner.js';
 import { updateNetworkStatus, showError, showLoading, showView, openProfileMenu } from '../ui.js';
@@ -36,15 +37,12 @@ export async function viewStoredAttestationPdf() {
     if (!fileToView) {
       fileToView = await getAttestationPdf();
     }
-
     if (!fileToView) {
       showToast('No stored Attestation PDF found', 'warning');
       return;
     }
-
     const currentProfile = getProfileData();
     const title = fileToView.name || (currentProfile && currentProfile.attestationFileName) || 'MAB Flight Attestation';
-
     if (typeof openPdfViewerModal === 'function') {
       openPdfViewerModal(fileToView, title);
     } else if (typeof window.openPdfViewerModal === 'function') {
@@ -62,15 +60,12 @@ export async function viewStoredQualificationSlipPdf() {
     if (!fileToView) {
       fileToView = await getQualificationSlipPdf();
     }
-
     if (!fileToView) {
       showToast('No stored Qualification Slip PDF found', 'warning');
       return;
     }
-
     const currentQsData = getQualificationSlipData();
     const title = fileToView.name || (currentQsData && currentQsData.fileName) || 'Qualification Slip (QS)';
-
     if (typeof openPdfViewerModal === 'function') {
       openPdfViewerModal(fileToView, title);
     } else if (typeof window.openPdfViewerModal === 'function') {
@@ -82,24 +77,20 @@ export async function viewStoredQualificationSlipPdf() {
   }
 }
 
-
 export async function extractTextFromPdfFile(file) {
   if (!file) return "";
   if (window.pdfjsLib) {
     try {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       let fullText = "";
-
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
         const pageText = textContent.items.map(item => item.str).join(" ");
         fullText += pageText + "\n";
       }
-
       if (fullText.trim().length > 20) return fullText;
     } catch (e) {
       console.warn("pdfjsLib extraction failed, falling back to text stream scanner:", e);
@@ -127,20 +118,16 @@ export function isValidCaamUrl(urlStr) {
   if (!urlStr || typeof urlStr !== 'string') return false;
   let trimmed = urlStr.trim();
   if (!trimmed) return false;
-
   if (!trimmed.startsWith("http://") && !trimmed.startsWith("https://")) {
     trimmed = "https://" + trimmed;
   }
-
   try {
     const parsed = new URL(trimmed);
     const host = parsed.hostname.toLowerCase();
     const path = parsed.pathname.toLowerCase();
-
     const isValidProtocol = parsed.protocol === "http:" || parsed.protocol === "https:";
     const isCaamDomain = host.includes("caam.gov.my") || host.includes("eclipse.caam") || host === "eclipse.caam.gov.my";
     const isValidEndpoint = path.endsWith("/elicensing/userprofileqr.do") || path.endsWith("/digitallicence/info.do");
-
     if (!isValidProtocol || !isCaamDomain || !isValidEndpoint) return false;
 
     // Strict query parameter checks for official CAAM eCLIPSE Digital Licence URLs
@@ -208,7 +195,6 @@ export function applyUrlInputValidationStyle(inputEl, urlStr) {
   }
 }
 
-
 export function updateProfileUrlBadge(urlStr) {
   const urlInput = document.getElementById("profile-url-input");
   const urlBadge = document.getElementById("profile-url-status-badge") || document.getElementById("profile-url-badge");
@@ -226,15 +212,12 @@ export function updateSaveProfileButtonLabel() {
   if (!saveBtn) return;
   const profile = getProfileData();
   const storedQsData = typeof getQualificationSlipData === "function" ? getQualificationSlipData() : null;
-
   const hasCredentials = !!(
     (profile && (profile.url || profile.cachedCaamResults || profile.attestationFileName || profile.passportNo || profile.passportExpiry)) ||
     storedQsData
   );
-
   saveBtn.innerText = hasCredentials ? "Update Credentials" : "Save Credentials";
 }
-
 
 export function resetProfileQrMode() {
   if (typeof stopScanner === 'function') stopScanner();
@@ -249,18 +232,15 @@ export function resetProfileQrMode() {
 
   if (qrBox) qrBox.classList.add("hidden");
   if (urlBox) urlBox.classList.remove("hidden");
-
   if (scannerControlsBox) {
     scannerControlsBox.classList.add("hidden");
     scannerControlsBox.classList.remove("flex");
   }
-
   if (stopScanBtnProfile) stopScanBtnProfile.classList.add("hidden");
 
   if (modeUrlBtn) {
     modeUrlBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-sm cursor-pointer";
   }
-
   if (modeQrBtn) {
     modeQrBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer";
   }
@@ -270,9 +250,9 @@ export function resetProfileQrMode() {
   } else if (typeof window.CertiFlyAnimations?.animateAccordionResize === 'function') {
     window.CertiFlyAnimations.animateAccordionResize('licence');
   }
-
   if (typeof updateNetworkStatus === 'function') updateNetworkStatus();
 }
+
 if (typeof window !== 'undefined') {
   window.resetProfileQrMode = resetProfileQrMode;
   window.viewStoredAttestationPdf = viewStoredAttestationPdf;
@@ -287,6 +267,7 @@ if (typeof window !== 'undefined') {
 export function initProfileUI() {
   const profile = getProfileData();
   updateSaveProfileButtonLabel();
+
   const urlInput = document.getElementById("profile-url-input");
   const pdfFileInput = document.getElementById("profile-pdf-file");
   const pdfLabel = document.getElementById("profile-pdf-label");
@@ -306,6 +287,7 @@ export function initProfileUI() {
   const qsPdfLabel = document.getElementById("profile-qs-pdf-label");
   const qsPdfStatusBadge = document.getElementById("profile-qs-pdf-badge");
   const qsPdfStatusText = document.getElementById("profile-qs-pdf-status-text") || (qsPdfStatusBadge ? qsPdfStatusBadge.querySelector("span") : null);
+
   const storedQsData = getQualificationSlipData();
 
   const passNoInput = document.getElementById("profile-passport-no");
@@ -338,7 +320,6 @@ export function initProfileUI() {
   if (qsPdfLabel) {
     qsPdfLabel.innerText = (storedQsData && storedQsData.fileName) || "Select PDF qualification slip file...";
   }
-
   if (qsPdfStatusBadge) {
     if (storedQsData) {
       qsPdfStatusBadge.classList.remove("hidden");
@@ -352,11 +333,9 @@ export function initProfileUI() {
     urlInput.value = profile.url || "";
     updateProfileUrlBadge(profile.url || "");
   }
-
   if (pdfLabel) {
     pdfLabel.innerText = profile.attestationFileName || "Select PDF attestation file...";
   }
-
   if (pdfStatusBadge && pdfStatusText) {
     if (profile.attestationFileName) {
       pdfStatusBadge.classList.remove("hidden");
@@ -393,13 +372,11 @@ export function initProfileUI() {
     profileQrFileInput.onchange = async (e) => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
-
       if (window.QrScanner) {
         try {
           showLoading("Processing QR code image...");
           const result = await window.QrScanner.scanImage(file, { returnDetailedScanResult: true });
           const decodedText = (typeof result === 'object' ? result.data : result) || "";
-
           if (decodedText.trim()) {
             handleProfileQrScanned(decodedText.trim());
           } else {
@@ -423,38 +400,29 @@ export function initProfileUI() {
     if (profileQrScannerActive) return;
     if (qrBox && urlBox && modeQrBtn && modeUrlBtn) {
       if (typeof stopScanner === 'function') await stopScanner();
-
       qrBox.classList.remove("hidden");
       urlBox.classList.add("hidden");
-
       if (scannerControlsBox) {
         scannerControlsBox.classList.remove("hidden");
         scannerControlsBox.classList.add("flex");
       }
-
       if (stopScanBtnProfile) stopScanBtnProfile.classList.remove("hidden");
-
       modeQrBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-sm cursor-pointer";
       modeUrlBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer";
-
-          profileQrScannerActive = true;
-      
-  if (typeof window.animateAccordionResize === 'function') {
-    window.animateAccordionResize('licence');
-  } else if (typeof window.CertiFlyAnimations?.animateAccordionResize === 'function') {
-    window.CertiFlyAnimations.animateAccordionResize('licence');
-  }
-
+      profileQrScannerActive = true;
+      if (typeof window.animateAccordionResize === 'function') {
+        window.animateAccordionResize('licence');
+      } else if (typeof window.CertiFlyAnimations?.animateAccordionResize === 'function') {
+        window.CertiFlyAnimations.animateAccordionResize('licence');
+      }
       setTimeout(() => {
         startScanner(handleProfileQrScanned, showError, "profile-qr-video");
         setTimeout(() => {
-          
-  if (typeof window.animateAccordionResize === 'function') {
-    window.animateAccordionResize('licence');
-  } else if (typeof window.CertiFlyAnimations?.animateAccordionResize === 'function') {
-    window.CertiFlyAnimations.animateAccordionResize('licence');
-  }
-
+          if (typeof window.animateAccordionResize === 'function') {
+            window.animateAccordionResize('licence');
+          } else if (typeof window.CertiFlyAnimations?.animateAccordionResize === 'function') {
+            window.CertiFlyAnimations.animateAccordionResize('licence');
+          }
         }, 300);
       }, 150);
     }
@@ -466,7 +434,6 @@ export function initProfileUI() {
 
   if (modeQrBtn) modeQrBtn.onclick = activateQrMode;
   if (modeUrlBtn) modeUrlBtn.onclick = activateUrlMode;
-
   if (stopScanBtnProfile) {
     stopScanBtnProfile.onclick = () => {
       stopScanner();
@@ -545,16 +512,13 @@ export function initProfileUI() {
       try {
         const extractedText = await extractTextFromPdfFile(file);
         const validation = validateAttestationContent(extractedText);
-
         if (!validation.isValid) {
           await showAlertModal("Validation Failed", validation.reason, "error");
           resetToStoredOrEmpty();
           return;
         }
-
         selectedAttestationFile = file;
         selectedAttestationText = extractedText;
-
         if (pdfLabel) pdfLabel.innerText = file.name;
         if (pdfStatusBadge && pdfStatusText) {
           pdfStatusBadge.classList.remove("hidden");
@@ -619,20 +583,17 @@ export function initProfileUI() {
       try {
         const extractedText = await extractTextFromPdfFile(file);
         const isValid = validateQualificationSlipContent(extractedText);
-
         if (!isValid) {
           await showAlertModal("Validation Failed", "Selected PDF is not a valid MAB Qualification Slip document.", "error");
           resetQsToStoredOrEmpty();
           return;
         }
-
         const parsedData = parseQualificationSlipText(extractedText);
         if (!parsedData) {
           await showAlertModal("Parsing Failed", "Could not extract qualification data from the PDF.", "error");
           resetQsToStoredOrEmpty();
           return;
         }
-
         parsedData.fileName = file.name;
         selectedQsFile = file;
         selectedQsText = extractedText;
@@ -775,17 +736,20 @@ export function initProfileUI() {
         passportExpiry: passExpVal
       });
 
+      await requestPersistentStorage();
+
       updateProfileUrlBadge(urlVal);
       if (pdfStatusBadge && pdfStatusText) {
         pdfStatusBadge.classList.remove("hidden");
         pdfStatusText.innerText = "Attestation PDF saved";
       }
+
       showToast("Crew credentials saved successfully!", "success");
       if (typeof updateNetworkStatus === "function") updateNetworkStatus();
       updateSaveProfileButtonLabel();
       closeMenu();
-
       showLoading("Processing licence & attestation for Dashboard...");
+
       try {
         const res = await processAndCacheProfileData(urlVal, selectedAttestationFile);
         if (res && (res.caamResults || res.mabResults)) {
@@ -807,36 +771,29 @@ export function initProfileUI() {
     clearBtn.onclick = async () => {
       stopScanner();
       profileQrScannerActive = false;
-
       const confirmed = await showConfirmDialog({ title: "Clear Crew Profile", message: "Are you sure you want to clear saved crew profile data from this device?", confirmText: "Clear Profile", cancelText: "Cancel", type: "danger" });
       if (confirmed) {
         clearProfileData();
         clearQualificationSlipData();
         await removeQualificationSlipPdf();
         await removeAttestationPdf();
-
         selectedAttestationFile = null;
         selectedAttestationText = "";
         selectedQsFile = null;
         selectedQsText = "";
         selectedQsParsed = null;
-
         if (qsPdfLabel) qsPdfLabel.innerText = "Select PDF qualification slip file...";
         if (qsPdfStatusBadge) qsPdfStatusBadge.classList.add("hidden");
-
         if (urlInput) {
           urlInput.value = "";
           updateProfileUrlBadge("");
         }
-
         if (passNoInput) passNoInput.value = "";
         if (passExpInput) passExpInput.value = "";
         if (passExpDisplay) passExpDisplay.innerText = "Select Expiry";
-
         if (pdfLabel) pdfLabel.innerText = "Select PDF attestation file...";
         if (urlStatusBadge) urlStatusBadge.classList.add("hidden");
         if (pdfStatusBadge) pdfStatusBadge.classList.add("hidden");
-
         showToast("Credentials cleared successfully.", "info");
         updateSaveProfileButtonLabel();
         renderDashboardView();
@@ -856,7 +813,6 @@ export async function handleProfileQrScanned(scannedUrl) {
   }
 
   const qrBox = document.getElementById("profile-qr-box");
-
   if (!isValidCaamUrl(cleanUrl)) {
     await showAlertModal("Invalid QR Code", "Must be an official CAAM eCLIPSE QR URL.", "warning");
     if (qrBox && !qrBox.classList.contains("hidden")) {
@@ -867,6 +823,7 @@ export async function handleProfileQrScanned(scannedUrl) {
     }
     return;
   }
+
   scannedUrl = cleanUrl;
   const urlBox = document.getElementById("profile-url-box");
   const modeQrBtn = document.getElementById("profile-mode-qr-btn");
@@ -880,7 +837,6 @@ export async function handleProfileQrScanned(scannedUrl) {
   if (modeUrlBtn) {
     modeUrlBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-blue-600 text-white shadow-sm cursor-pointer";
   }
-
   if (modeQrBtn) {
     modeQrBtn.className = "py-2.5 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer";
   }
@@ -891,14 +847,11 @@ export async function handleProfileQrScanned(scannedUrl) {
     window.CertiFlyAnimations.animateAccordionResize('licence');
   }
 
-
   const urlInput = document.getElementById("profile-url-input");
   if (urlInput) urlInput.value = scannedUrl;
   updateProfileUrlBadge(scannedUrl);
-
   showToast("Licence QR scanned & captured!", "success");
 }
-
 
 export async function processAndCacheProfileData(url, pdfFile) {
   const threshold = getThresholdDays();
@@ -934,7 +887,6 @@ export async function processAndCacheProfileData(url, pdfFile) {
   if (!mabTextToParse && selectedAttestationFile) {
     mabTextToParse = await extractTextFromPdfFile(selectedAttestationFile);
   }
-
   if (!mabTextToParse) {
     try {
       const storedPdf = await getAttestationPdf();
@@ -977,6 +929,7 @@ export async function processAndCacheProfileData(url, pdfFile) {
   }
 
   const finalCaamResults = caamResults || fallbackCaam;
+
   saveProfileData({
     cachedCaamResults: finalCaamResults,
     cachedMabResults: mabResults,
@@ -986,14 +939,12 @@ export async function processAndCacheProfileData(url, pdfFile) {
   return { caamResults: finalCaamResults, mabResults };
 }
 
-
 export function drawQrToCanvas(canvasElem, qrUrlText, qrImageUrl) {
   if (!canvasElem) return;
   const ctx = canvasElem.getContext("2d", { willReadFrequently: true });
   const size = 240;
   canvasElem.width = size;
   canvasElem.height = size;
-
   ctx.fillStyle = "#FFFFFF";
   ctx.fillRect(0, 0, size, size);
 
@@ -1073,7 +1024,6 @@ export function drawQrToCanvas(canvasElem, qrUrlText, qrImageUrl) {
           if (tempDiv.parentNode) document.body.removeChild(tempDiv);
           cacheCanvasDataUrl();
         };
-
         if (generatedImg.complete && generatedImg.src) {
           renderImageToCanvas();
           return;
@@ -1141,27 +1091,25 @@ export function renderMyQrPass() {
   const profile = getProfileData();
   const hasUrl = profile && profile.url && profile.url.trim() !== "";
   const tabContainer = document.getElementById("my-qr-pass-tab");
-
   if (tabContainer) {
     if (!initialMyQrPassTemplateHTML && tabContainer.querySelector("#pass-qr-canvas")) {
       initialMyQrPassTemplateHTML = tabContainer.innerHTML;
     }
-
     if (!hasUrl && !profile.cachedQrDataUrl && !profile.cachedCaamResults) {
       tabContainer.innerHTML = `
-<div class="p-6 text-center space-y-4 my-8">
-  <div class="w-16 h-16 bg-slate-100 dark:bg-slate-800 text-slate-500 rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold">
-    <svg class="h-12 w-12 shrink-0" fill="none" stroke="currentColor" stroke-width="0.1" viewBox="0 0 24 24">
-      <path fill="currentColor" d="M13 21v-2h2v2zm-2-2v-5h2v5zm8-3v-4h2v4zm-2-4v-2h2v2zM5 14v-2h2v2zm-2-2v-2h2v2zm9-7V3h2v2zM4.5 7.5h3v-3h-3zM3 9V3h6v6zm1.5 10.5h3v-3h-3zM3 21v-6h6v6zM16.5 7.5h3v-3h-3zM15 9V3h6v6zm2 12v-3h-2v-2h4v3h2v2zm-4-7v-2h4v2zm-4 0v-2H7v-2h6v2h-2v2zm1-5V5h2v2h2v2zM5.25 6.75v-1.5h1.5v1.5zm0 12v-1.5h1.5v1.5zm12-12v-1.5h1.5v1.5z"></path>
-    </svg>
-  </div>
-  <h3 class="text-base font-bold text-slate-800 dark:text-slate-100 mb-1">No Digital QR Pass Configured</h3>
-  <p class="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed mb-4">Complete My Credentials setup to generate your backup QR code here</p>
-  <button onclick="openProfileMenu('licence')" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95">
-    Configure Licence Source
-  </button>
-</div>
-`;
+        <div class="p-6 text-center space-y-4 my-8">
+          <div class="w-16 h-16 bg-slate-100 dark:bg-slate-800 text-slate-500 rounded-2xl flex items-center justify-center mx-auto text-2xl font-bold">
+            <svg class="h-12 w-12 shrink-0" fill="none" stroke="currentColor" stroke-width="0.1" viewBox="0 0 24 24">
+              <path fill="currentColor" d="M13 21v-2h2v2zm-2-2v-5h2v5zm8-3v-4h2v4zm-2-4v-2h2v2zM5 14v-2h2v2zm-2-2v-2h2v2zm9-7V3h2v2zM4.5 7.5h3v-3h-3zM3 9V3h6v6zm1.5 10.5h3v-3h-3zM3 21v-6h6v6zM16.5 7.5h3v-3h-3zM15 9V3h6v6zm2 12v-3h-2v-2h4v3h2v2zm-4-7v-2h4v2zm-4 0v-2H7v-2h6v2h-2v2zm1-5V5h2v2h2v2zM5.25 6.75v-1.5h1.5v1.5zm0 12v-1.5h1.5v1.5zm12-12v-1.5h1.5v1.5z"></path>
+            </svg>
+          </div>
+          <h3 class="text-base font-bold text-slate-800 dark:text-slate-100 mb-1">No Digital QR Pass Configured</h3>
+          <p class="text-xs text-slate-500 max-w-xs mx-auto leading-relaxed mb-4">Complete My Credentials setup to generate your backup QR code here</p>
+          <button onclick="openProfileMenu('licence')" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold transition-all shadow-md active:scale-95">
+            Configure Licence Source
+          </button>
+        </div>
+      `;
       return;
     } else if (initialMyQrPassTemplateHTML) {
       tabContainer.innerHTML = initialMyQrPassTemplateHTML;
@@ -1199,8 +1147,6 @@ export function renderMyQrPass() {
     drawQrToCanvas(canvas, url, profile.qrImageUrl || (caam ? caam.qrImageUrl : ""));
   }
 }
-
-
 
 if (typeof window !== 'undefined') {
   window.resetProfileQrMode = resetProfileQrMode;
