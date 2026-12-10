@@ -356,7 +356,7 @@ export const menuHTML = `
               <path d="M1.946 9.315c-.522-.174-.527-.455.01-.634l19.087-6.362c.529-.176.832.12.684.638l-5.454 19.086c-.15.529-.455.547-.679.045L12 14l6-8-8 6-8.054-2.685z"></path></svg></span>
               <span class="relative text-[10px] align-middle italic font-medium text-slate-500 dark:text-slate-400 text-start"></span>
               <span class="text-[10px] text-slate-600 dark:text-slate-400 pl-4">by pilots, for pilots..</span></h4>
-              <p class="text-[10px] font-bold text-orange-400 dark:text-orange-400 uppercase pt-1">DISCLAIMER</p>
+              <p class="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase pt-1">DISCLAIMER</p>
               <p class="text-[10px] text-slate-800 dark:text-slate-200">CertiFly is a supplementary tool designed to support compliance and operational efficiency. Flight crew remain responsible for verifying all licence, qualification, and recency details against official records using established cross-checking procedures.</p>
             </div>    
           </div>
