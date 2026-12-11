@@ -1,14 +1,15 @@
-// ./sw.js (1012_R219) - CertiFly PWA Offline Service Worker Engine
+// ./sw.js (1012_R220) - CertiFly PWA Offline Service Worker Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
-const CACHE_NAME = 'cf-2.0.8-R219';
+const CACHE_NAME = 'cf-2.0.8-R220';
 
 // COMPLETE ASSET MANIFEST: Pre-caches app shell, engines, views, modals, and PDF guides for offline cockpit use
 const ASSETS_TO_CACHE = [
   'index.html',
   'main.js',
   'manifest.json',
+  'css/tailwind.css',
   'css/style.css',
   'css/driver.css',
 
