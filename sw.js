@@ -1,8 +1,8 @@
-// ./sw.js (0912_R217) - CertiFly PWA Offline Service Worker Engine
+// ./sw.js (1012_R218) - CertiFly PWA Offline Service Worker Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
-const CACHE_NAME = 'cf-2.0.8B1';
+const CACHE_NAME = 'cf-2.0.8-R218';
 
 // COMPLETE ASSET MANIFEST: Pre-caches app shell, engines, views, modals, and PDF guides for offline cockpit use
 const ASSETS_TO_CACHE = [
@@ -111,8 +111,12 @@ self.addEventListener('activate', (event) => {
 
 // FETCH: Network-First for festive-config.json, Cache-First with Fallback for rest
 self.addEventListener('fetch', (event) => {
-  // Ignore non-GET requests or Vercel API proxy requests
-  if (event.request.method !== 'GET' || event.request.url.includes('/api/proxy')) {
+  // Ignore non-HTTP(S) schemes (e.g. chrome-extension://), non-GET requests, or Vercel API proxy requests
+  if (
+    (!event.request.url.startsWith('http://') && !event.request.url.startsWith('https://')) ||
+    event.request.method !== 'GET' ||
+    event.request.url.includes('/api/proxy')
+  ) {
     return;
   }
 
