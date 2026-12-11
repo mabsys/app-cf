@@ -351,7 +351,8 @@ export async function openPdfViewerModal(pdfUrlOrBlob, title = 'Document Viewer'
     const pdfLib = window.pdfjsLib;
     if (pdfLib) {
       if (!pdfLib.GlobalWorkerOptions.workerSrc) {
-        pdfLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        //pdfLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        pdfLib.GlobalWorkerOptions.workerSrc = 'js/vendor/pdf.worker.min.js';
       }
 
       let loadingTask = null;
