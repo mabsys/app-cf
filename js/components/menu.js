@@ -346,7 +346,7 @@ export const menuHTML = `
         <div id="brand-card-about" class="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-xs text-center flex flex-col items-center select-none" onclick="if(typeof handleBrandCardTap === 'function') handleBrandCardTap();">
           <div class="flex flex-col-1 gap-4 justify-between w-full">      
             <div class="flex flex-col justify-between">
-              <div class="flex-none h-24 w-24 bg-[url('/app-cf/assets/icons/icon-192.png')] bg-cover bg-center bg-no-repeat rounded-2xl"></div>
+              <div class="flex-none h-24 w-24 bg-[url('./assets/icons/icon-192.png')] bg-cover bg-center bg-no-repeat rounded-2xl"></div>
           
           <p class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 mt-2">V2.0 (2611)</p>
               
