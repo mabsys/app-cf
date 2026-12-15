@@ -1,4 +1,4 @@
-// ./scripts/sync-festive-config.mjs (0812_R102) - Automated Malaysian Holiday Sync for CertiFly
+// ./scripts/sync-festive-config.mjs (1512_R104) - Automated Malaysian Holiday Sync for CertiFly
 // Fetches JPM BKPP / JAKIM gazette holiday data (Primary: Malaysia Calendar API, Fallback: Malaysia Holiday API)
 // and updates ./assets/festive-config.json with Tier 1-3 padding windows and overlap normalization.
 
@@ -29,6 +29,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Selamat Hari Raya Aidilfitri!',
     icon: 'crescent-star',
     stickerUrl: './assets/festive/raya.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) => t.includes('hari raya aidilfitri') || t.includes('eid al-fitr') || t.includes('hari raya puasa')
   },
   {
@@ -39,6 +40,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Selamat Hari Raya Aidiladha!',
     icon: 'crescent-star',
     stickerUrl: './assets/festive/aidiladha.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) => t.includes('aidiladha') || t.includes('hari raya haji') || t.includes('hari raya qurban') || t.includes('eid al-adha')
   },
   {
@@ -49,6 +51,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Gong Xi Fa Cai!',
     icon: 'lantern',
     stickerUrl: './assets/festive/cny.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) => t.includes('chinese new year') || t.includes('tahun baru cina')
   },
   {
@@ -59,6 +62,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Happy Deepavali!',
     icon: 'crescent-star',
     stickerUrl: './assets/festive/deepavali.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) => t.includes('deepavali') || t.includes('diwali')
   },
   {
@@ -69,6 +73,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Merry Christmas!',
     icon: 'snow-sparkle',
     stickerUrl: './assets/festive/xmas.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) => (t.includes('christmas') || t.includes('hari krismas') || t.includes('hari natal')) && !t.includes('eve')
   },
   {
@@ -79,6 +84,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Selamat Hari Merdeka!',
     icon: 'flag-star',
     stickerUrl: './assets/festive/merdeka.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) =>
       (t.includes('hari kebangsaan') || t.includes('national day') || /\bmerdeka\b/.test(t)) &&
       !t.includes('sarawak') &&
@@ -92,6 +98,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Selamat Hari Malaysia!',
     icon: 'flag-star',
     stickerUrl: './assets/festive/malaysia.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) => t.includes('hari malaysia') || t.includes('malaysia day')
   },
   {
@@ -102,6 +109,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Kotobian Tadau Tagazo Do Kaamatan!',
     icon: 'flag-star',
     stickerUrl: './assets/festive/kaamatan.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) => t.includes('kaamatan') || t.includes('harvest festival')
   },
   {
@@ -112,6 +120,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Selamat Hari Gawai!',
     icon: 'flag-star',
     stickerUrl: './assets/festive/gawai.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) => t.includes('gawai')
   },
   {
@@ -122,6 +131,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Salam Ramadan Al-Mubarak!',
     icon: 'crescent-star',
     stickerUrl: './assets/festive/ramadan.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) => t.includes('awal ramadan') || t.includes('awal ramadhan') || t.includes('first day of ramadan')
   },
   {
@@ -132,6 +142,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Happy Thaipusam!',
     icon: 'crescent-star',
     stickerUrl: './assets/festive/thaipusam.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) => t.includes('thaipusam')
   },
   {
@@ -142,6 +153,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Happy Wesak Day!',
     icon: 'lantern',
     stickerUrl: './assets/festive/wesak.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) => t.includes('wesak') || t.includes('vesak')
   },
   {
@@ -152,6 +164,7 @@ const HOLIDAY_PRESETS = [
     badgeText: 'Happy New Year!',
     icon: 'snow-sparkle',
     stickerUrl: './assets/festive/newyear.png',
+    doodle: { mode: 'replace-plane' },
     match: (t) =>
       (t.includes("new year's day") || t.includes('tahun baru')) &&
       !t.includes('chinese') && !t.includes('cina') &&
@@ -168,7 +181,8 @@ function buildStaticEvents(year) {
     themeColor: '#f59e0b',
     badgeText: "Happy World Pilots' Day!",
     icon: 'pilots-wings',
-    stickerUrl: './assets/festive/pilots.png'
+    stickerUrl: './assets/festive/pilots.png',
+    doodle: { mode: 'replace-plane' }
   }];
 }
 
@@ -289,7 +303,8 @@ function buildEventsForYear(year, records) {
         themeColor: preset.themeColor,
         badgeText: preset.badgeText,
         icon: preset.icon,
-        stickerUrl: preset.stickerUrl
+        stickerUrl: preset.stickerUrl,
+        doodle: preset.doodle
       });
     });
   }
@@ -308,7 +323,8 @@ function buildEventsForYear(year, records) {
       themeColor: staticEvt.themeColor,
       badgeText: staticEvt.badgeText,
       icon: staticEvt.icon,
-      stickerUrl: staticEvt.stickerUrl
+      stickerUrl: staticEvt.stickerUrl,
+      doodle: staticEvt.doodle
     });
   }
   return events;
