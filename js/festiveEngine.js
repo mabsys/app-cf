@@ -1,4 +1,4 @@
-// ./js/festiveEngine.js (0812_R123) - CertiFly Hybrid Festive & Seasonal Overlay Engine
+// ./js/festiveEngine.js (1512_R126) - CertiFly Hybrid Festive & Seasonal Overlay Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -19,7 +19,8 @@ export const DEFAULT_FESTIVE_CONFIG = {
       themeColor: "#f59e0b",
       badgeText: "Happy World Pilots' Day!",
       icon: "pilots-wings",
-      stickerUrl: "./assets/festive/pilots.png"
+      stickerUrl: "./assets/festive/pilots.png",
+      doodle: { mode: "replace-plane" }
     },
     {
       id: "merdeka_day",
@@ -32,7 +33,8 @@ export const DEFAULT_FESTIVE_CONFIG = {
       themeColor: "#3b82f6",
       badgeText: "Selamat Hari Merdeka!",
       icon: "flag-star",
-      stickerUrl: "./assets/festive/merdeka.png"
+      stickerUrl: "./assets/festive/merdeka.png",
+      doodle: { mode: "replace-plane" }
     },
     {
       id: "hari_malaysia",
@@ -45,7 +47,8 @@ export const DEFAULT_FESTIVE_CONFIG = {
       themeColor: "#f59e0b",
       badgeText: "Selamat Hari Malaysia!",
       icon: "flag-star",
-      stickerUrl: "./assets/festive/malaysia.png"
+      stickerUrl: "./assets/festive/malaysia.png",
+      doodle: { mode: "replace-plane" }
     },
     {
       id: "christmas_2026",
@@ -58,15 +61,14 @@ export const DEFAULT_FESTIVE_CONFIG = {
       themeColor: "#38bdf8",
       badgeText: "Merry Christmas!",
       icon: "snow-sparkle",
-      stickerUrl: "./assets/festive/xmas.png"
+      stickerUrl: "./assets/festive/xmas.png",
+      doodle: { mode: "replace-plane" }
     }
   ]
 };
 
 const STORAGE_KEY_ENABLED = 'certifly_festive_enabled';
 const STORAGE_KEY_CONFIG = 'certifly_festive_config';
-let cardObserver = null;
-let isHeroCardFlipped = false;
 
 export function isFestiveEnabled() {
   const val = localStorage.getItem(STORAGE_KEY_ENABLED);
@@ -302,48 +304,12 @@ function getFestiveStickerSvg(iconType, color) {
   }
 }
 
-function setupHeroCardObserver(overrideDateStr) {
-  if (cardObserver) return;
-  const targetContainer = document.getElementById('tab-overview-content') || document.body;
-
-  cardObserver = new MutationObserver(() => {
-    const heroCard = document.getElementById('overview-hero-card');
-    if (heroCard) {
-      if (cardObserver) {
-        cardObserver.disconnect();
-        cardObserver = null;
-      }
-      mountFestiveOverlay(overrideDateStr);
-    }
-  });
-
-  cardObserver.observe(targetContainer, { childList: true, subtree: true });
-}
-
-function bindHeroFlipVisibilityListener() {
-  const containerEl = document.getElementById('overview-hero-container');
-  if (!containerEl || containerEl.dataset.festiveFlipBound === 'true') return;
-  containerEl.dataset.festiveFlipBound = 'true';
-
-  containerEl.addEventListener('click', () => {
-    isHeroCardFlipped = !isHeroCardFlipped;
-    const sticker = document.getElementById('hero-festive-sticker');
-    if (!sticker) return;
-
-    if (isHeroCardFlipped) {
-      sticker.style.opacity = '0';
-      sticker.style.visibility = 'hidden';
-      sticker.style.pointerEvents = 'none';
-    } else {
-      setTimeout(() => {
-        const curSticker = document.getElementById('hero-festive-sticker');
-        if (curSticker && !isHeroCardFlipped) {
-          curSticker.style.visibility = 'visible';
-          curSticker.style.opacity = '1';
-        }
-      }, 150);
-    }
-  });
+function renderStickerAsset(activeEvent) {
+  const color = activeEvent.themeColor || '#10b981';
+  if (activeEvent.stickerUrl) {
+    return `<img src="${activeEvent.stickerUrl}" alt="${activeEvent.name}" class="w-full h-full object-contain overflow-visible drop-shadow-sm dark:drop-shadow-[0_2px_6px_rgba(255,255,255,0.18)] pointer-events-none" />`;
+  }
+  return getFestiveStickerSvg(activeEvent.icon, color);
 }
 
 export function mountFestiveOverlay(overrideDateStr = null) {
@@ -353,56 +319,45 @@ export function mountFestiveOverlay(overrideDateStr = null) {
   const activeEvent = getActiveFestiveEvent(overrideDateStr);
   if (!activeEvent) return;
 
-  const heroCard = document.getElementById('overview-hero-card');
-  if (!heroCard) {
-    setupHeroCardObserver(overrideDateStr);
+  const slot = document.getElementById('cf-plane-slot');
+  if (!slot) return;
+
+  if (slot.dataset.originalPlaneHtml === undefined) {
+    slot.dataset.originalPlaneHtml = slot.innerHTML;
+  }
+  if (slot.dataset.originalClassName === undefined) {
+    slot.dataset.originalClassName = slot.className;
+  }
+
+  const mode = (activeEvent.doodle && activeEvent.doodle.mode) || 'replace-plane';
+
+  if (mode === 'overlap-plane') {
+    const sticker = document.createElement('span');
+    sticker.id = 'hero-festive-sticker';
+    sticker.className = 'absolute -top-2.5 -right-1.5 z-20 w-5 h-5 rotate-12 pointer-events-none select-none inline-flex items-center justify-center';
+    sticker.innerHTML = renderStickerAsset(activeEvent);
+    slot.appendChild(sticker);
     return;
   }
 
-  if (cardObserver) {
-    cardObserver.disconnect();
-    cardObserver = null;
-  }
-
-  const frontFace = heroCard.querySelector('#overview-hero-front') || heroCard.firstElementChild;
-  if (!frontFace) return;
-
-  const sticker = document.createElement('div');
-  sticker.id = 'hero-festive-sticker';
-  sticker.className = 'absolute -top-3.5 -left-3.5 z-30 pointer-events-none select-none overflow-visible transition-opacity duration-200 hover:scale-105';
-  sticker.style.backfaceVisibility = 'hidden';
-  sticker.style.webkitBackfaceVisibility = 'hidden';
-  if (isHeroCardFlipped) {
-    sticker.style.opacity = '0';
-    sticker.style.visibility = 'hidden';
-  } else {
-    sticker.style.opacity = '1';
-    sticker.style.visibility = 'visible';
-  }
-
-  const color = activeEvent.themeColor || '#10b981';
-  sticker.innerHTML = `
-    <div class="relative w-14 h-14 overflow-visible flex items-center justify-center drop-shadow-lg">
-      ${
-        activeEvent.stickerUrl
-          ? `<img src="${activeEvent.stickerUrl}" alt="${activeEvent.name}" class="w-full h-full object-contain overflow-visible drop-shadow-md pointer-events-none" />`
-          : getFestiveStickerSvg(activeEvent.icon, color)
-      }
-    </div>
-  `;
-
-  frontFace.appendChild(sticker);
-  bindHeroFlipVisibilityListener();
+  // Default: 'replace-plane' — 20x20px icon shifted slightly right (-right-3.5) to clear "y"
+  slot.className = slot.dataset.originalClassName.replace('-right-3', '-right-3.5');
+  slot.innerHTML = `<span id="hero-festive-sticker" class="inline-flex w-5 h-5 items-center justify-center pointer-events-none select-none">${renderStickerAsset(activeEvent)}</span>`;
 }
 
 export function unmountFestiveOverlay() {
-  if (cardObserver) {
-    cardObserver.disconnect();
-    cardObserver = null;
+  const slot = document.getElementById('cf-plane-slot');
+  if (slot) {
+    if (slot.dataset.originalPlaneHtml !== undefined) {
+      slot.innerHTML = slot.dataset.originalPlaneHtml;
+    }
+    if (slot.dataset.originalClassName !== undefined) {
+      slot.className = slot.dataset.originalClassName;
+    }
   }
-  const sticker = document.getElementById('hero-festive-sticker');
-  if (sticker) {
-    sticker.remove();
+  const stray = document.getElementById('hero-festive-sticker');
+  if (stray) {
+    stray.remove();
   }
 }
 
