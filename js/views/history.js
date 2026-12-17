@@ -1,10 +1,10 @@
-// ./js/views/history.js (2411_R102) - CertiFly Scan History View & Controller Engine
+// ./js/views/history.js (1712_R104) - CertiFly Scan History View & Controller Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
 import { getLastScannedUrl } from './results.js';
-import { showToast, setTopBanner, showAlertModal, showConfirmDialog } from '../notifications.js';
-import { getScanHistory, saveToHistory, clearHistory, getHistoryLimit, setHistoryLimit, getThresholdDays, getFreshnessLimit } from '../storage.js';
+import { showToast, setTopBanner, showConfirmDialog, showAlertModal } from '../notifications.js';
+import { getScanHistory, saveToHistory, clearHistory, getHistoryLimit, setHistoryLimit, getThresholdDays, getFreshnessLimit, exportHistoryRecords, readAndValidateHistoryFile,  previewHistoryImport, importHistoryRecords } from '../storage.js';
 import { showView, updateHistoryLimitPills } from '../ui.js';
 
 export function updateHistoryCounts(allHistory) {
@@ -98,12 +98,147 @@ export function updateBulkActionBarUI() {
   }
 }
 
+function showHistoryChoiceModal({ title, subtitle, options = [] }) {
+  return new Promise((resolve) => {
+    const existing = document.getElementById("cf-history-choice-modal");
+    if (existing) existing.remove();
+
+    const modal = document.createElement("div");
+    modal.id = "cf-history-choice-modal";
+    modal.className = "fixed inset-0 z-90 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4";
+
+    const card = document.createElement("div");
+    card.className = "w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl p-5 flex flex-col gap-3";
+
+    const header = document.createElement("div");
+    header.innerHTML = `
+      <h4 class="text-sm font-extrabold text-slate-800 dark:text-slate-100"></h4>
+      <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 leading-snug"></p>
+    `;
+    header.querySelector("h4").innerText = title || "Choose Option";
+    header.querySelector("p").innerText = subtitle || "";
+    card.appendChild(header);
+
+    const btnList = document.createElement("div");
+    btnList.className = "flex flex-col gap-2 pt-1";
+
+    const cleanup = (val) => {
+      modal.remove();
+      resolve(val);
+    };
+
+    options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = opt.primary
+        ? "w-full p-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-left transition-all shadow-xs cursor-pointer active:scale-[0.99]"
+        : "w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-left transition-all cursor-pointer active:scale-[0.99]";
+
+      const labelEl = document.createElement("div");
+      labelEl.className = "text-xs font-extrabold";
+      labelEl.innerText = opt.label;
+      btn.appendChild(labelEl);
+
+      if (opt.description) {
+        const descEl = document.createElement("div");
+        descEl.className = opt.primary
+          ? "text-[10px] text-blue-100 mt-0.5"
+          : "text-[10px] text-slate-500 dark:text-slate-400 mt-0.5";
+        descEl.innerText = opt.description;
+        btn.appendChild(descEl);
+      }
+
+      btn.addEventListener("click", () => cleanup(opt.value));
+      btnList.appendChild(btn);
+    });
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.className = "w-full py-2.5 px-3 mt-1 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer";
+    cancelBtn.innerText = "Cancel";
+    cancelBtn.addEventListener("click", () => cleanup(null));
+    btnList.appendChild(cancelBtn);
+
+    card.appendChild(btnList);
+    modal.appendChild(card);
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) cleanup(null);
+    });
+
+    document.body.appendChild(modal);
+  });
+}
+
 export function initHistoryManageModeControls() {
   const manageBtn = document.getElementById("btn-history-manage");
   const bulkBar = document.getElementById("history-bulk-action-bar");
   const selectAllBtn = document.getElementById("btn-bulk-select-all");
+  const exportBtn = document.getElementById("btn-bulk-export");
   const bookmarkBtn = document.getElementById("btn-bulk-bookmark");
   const deleteBtn = document.getElementById("btn-bulk-delete");
+  const importBtn = document.getElementById("btn-history-import");
+  const importInput = document.getElementById("history-import-input");
+
+  if (importBtn && importInput && !importBtn.dataset.bound) {
+    importBtn.dataset.bound = "true";
+    importBtn.addEventListener("click", () => {
+      importInput.value = "";
+      importInput.click();
+    });
+  }
+
+  if (importInput && !importInput.dataset.bound) {
+    importInput.dataset.bound = "true";
+    importInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = "";
+      if (!file) return;
+
+      try {
+        const parsed = await readAndValidateHistoryFile(file);
+        const preview = previewHistoryImport(parsed.records);
+
+        let pinImported = false;
+        if (preview.willTrimCount > 0) {
+          const choice = await showHistoryChoiceModal({
+            title: "History Storage Limit Notice",
+            subtitle: `Importing ${preview.totalIncoming} record(s) with your ${preview.limit}-scan limit will trim ${preview.willTrimCount} unpinned record(s).`,
+            options: [
+              {
+                value: "pin",
+                label: "Pin Imported Records",
+                description: "Keep all imported records pinned so none are trimmed.",
+                primary: true
+              },
+              {
+                value: "original",
+                label: "Keep Original Pins",
+                description: "Preserve original pin states (oldest unpinned records may trim)."
+              }
+            ]
+          });
+          if (!choice) return;
+          pinImported = choice === "pin";
+        }
+
+        const result = importHistoryRecords(parsed.records, { pinImported });
+        customRenderHistoryList();
+
+        const parts = [];
+        if (result.added > 0) parts.push(`${result.added} added`);
+        if (result.updated > 0) parts.push(`${result.updated} updated`);
+        if (result.trimmed > 0) parts.push(`${result.trimmed} trimmed`);
+        const summary = parts.length > 0 ? parts.join(", ") : `${parsed.records.length} processed`;
+        showToast(`History imported (${summary})`, "success", 3200);
+      } catch (err) {
+        await showAlertModal({
+          title: "Import Failed",
+          message: err && err.message ? err.message : "Could not import scan history file.",
+          type: "danger"
+        });
+      }
+    });
+  }
 
   if (manageBtn && !manageBtn.dataset.bound) {
     manageBtn.dataset.bound = "true";
@@ -141,6 +276,52 @@ export function initHistoryManageModeControls() {
 
       updateBulkActionBarUI();
       customRenderHistoryList();
+    });
+  }
+
+  if (exportBtn && !exportBtn.dataset.bound) {
+    exportBtn.dataset.bound = "true";
+    exportBtn.addEventListener("click", async () => {
+      if (selectedRecordIds.size === 0) {
+        if (typeof showProfileToast === "function") showProfileToast("No crew cards selected");
+        else showToast("No crew cards selected", "warning");
+        return;
+      }
+
+      const targetIds = Array.from(selectedRecordIds);
+      const format = await showHistoryChoiceModal({
+        title: "Export Scan History",
+        subtitle: `Choose a format for ${targetIds.length} selected crew record(s).`,
+        options: [
+          {
+            value: "cfh",
+            label: "CertiFly History (.cfh)",
+            description: "Full offline details & pins (re-importable on any device).",
+            primary: true
+          },
+          {
+            value: "csv",
+            label: "Spreadsheet (.csv)",
+            description: "Summary table for Excel, Apple Numbers, or sharing.",
+            primary: false
+          }
+        ]
+      });
+
+      if (!format) return;
+
+      try {
+        const res = await exportHistoryRecords(targetIds, format);
+        if (res && !res.cancelled) {
+          showToast(`Exported ${res.count} record(s) to ${res.filename}`, "success", 3000);
+        }
+      } catch (err) {
+        await showAlertModal({
+          title: "Export Failed",
+          message: err && err.message ? err.message : "Could not export selected history records.",
+          type: "danger"
+        });
+      }
     });
   }
 
@@ -313,7 +494,9 @@ export function setupHistorySwipeListeners() {
         if (translateVal > 90) translateVal = 90;
         if (translateVal < -90) translateVal = -90;
 
-        targetCard.style.transform = "translateX(" + translateVal + "px)";
+        let newTranslate = baseOffset + diffX;
+        newTranslate = Math.max(-90, Math.min(90, newTranslate));
+        targetCard.style.transform = `translateX(${newTranslate}px)`;
       }
     };
 
@@ -576,7 +759,7 @@ export function customRenderHistoryList() {
   const cardsHtml = scanHistory.map(item => {
     if (!item) return '';
     const isPinned = Boolean(item.isPinned || item.pinned);
-    const safeId = String(item.id || '').replace(/'/g, "\'");
+    const safeId = String(item.id || '').replace(/'/g, "\\'");
     const pinBadge = isPinned ? `<svg class="w-3.5 h-3.5 text-orange-400 dark:text-orange-400 shrink-0 inline-block align-middle ml-1" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>` : '';
 
     let badgeStyle = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300";
@@ -728,6 +911,7 @@ export function setupPinCardButton(caamResults) {
       const record = {
         id: String(licNo || Date.now()),
         name: (caamResults.pilotDetails && caamResults.pilotDetails.name) || "External Crew Member",
+        licenseNo: licNo || "-",
         licenseType: (caamResults.pilotDetails && caamResults.pilotDetails.licenseType) || "ATPL(A)",
         overallStatus: caamResults.overallStatus || "VALID",
         url: currentScannedUrl || "",
