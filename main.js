@@ -1,4 +1,4 @@
-// ./main.js (0512_R445) - CertiFly Application Shell & Orchestrator
+// ./main.js (1712_R446) - CertiFly Application Shell & Orchestrator
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -9,7 +9,7 @@ import { initToolsModule } from './js/tools.js';
 import { PROXY_URL, APP_VERSION } from './js/config.js';
 import { parseLicenseDOM } from './js/caamParser.js';
 import { parseAttestationText, validateAttestationContent, parseQualificationSlipText, validateQualificationSlipContent } from './js/parser.js';
-import { saveToHistory, renderHistoryList, getScanHistory, getProfileData, saveProfileData, clearProfileData, clearHistory, getThresholdDays, setThresholdDays, getHistoryLimit, setHistoryLimit, getFreshnessLimit, setFreshnessLimit, hasProfileData, getAttestationPdf, setAttestationPdf, removeAttestationPdf, getAttestationData, setAttestationData, clearAttestationData, getQualificationSlipPdf, setQualificationSlipPdf, removeQualificationSlipPdf, getQualificationSlipData, setQualificationSlipData, clearQualificationSlipData, getThemeMode, setThemeMode, getTextSize, setTextSize, clearAllAppData } from './js/storage.js';
+import { saveToHistory, renderHistoryList, getScanHistory, getProfileData, saveProfileData, clearProfileData, clearHistory, getThresholdDays, setThresholdDays, getHistoryLimit, setHistoryLimit, getFreshnessLimit, setFreshnessLimit, hasProfileData, getAttestationPdf, setAttestationPdf, removeAttestationPdf, getAttestationData, setAttestationData, clearAttestationData, getQualificationSlipPdf, setQualificationSlipPdf, removeQualificationSlipPdf, getQualificationSlipData, setQualificationSlipData, clearQualificationSlipData, getThemeMode, setThemeMode, getTextSize, setTextSize, clearAllAppData, exportEncryptedCfbBackup, readAndValidateCfbFile, decryptCfbEnvelope, summarizeBackupPayload, applyFullBackupPayload } from './js/storage.js';
 import { startScanner, stopScanner, switchScanHubTab, renderRecentPilotsList, cycleCameraLens, toggleTorch, handleClipboardPaste, scanPhotoWithFallback, ensureDecodableImageFile } from './js/scanner.js';
 import { updateNetworkStatus, showScannerView, showLoading, showError, showView, initNavigationBars, closeMenu, applyThemeMode, applyTextSize, updateThresholdPills, updateHistoryLimitPills, updateFreshnessLimitPills, switchResultTab, openProfileMenu, openMenu, initToolsViewUI, dispatchActiveToolCalculation, switchActiveTool, toggleProfileAccordionSection, checkAttestationFreshnessGlobal } from './js/ui.js';
 import { initFestiveEngine, setFestiveEnabled } from './js/festiveEngine.js';
@@ -203,13 +203,197 @@ function initStorageUI() {
     checkAttestationFreshnessGlobal();
   });
 
+  document.getElementById("storage-export-cfb-btn")?.addEventListener("click", async () => {
+    const passphrase = await openCfbPassphraseModal({ mode: "export" });
+    if (!passphrase) return;
+
+    try {
+      const res = await exportEncryptedCfbBackup(passphrase);
+      if (res && res.cancelled) return;
+      showToast(`Encrypted backup saved: ${res.filename}`, "success");
+    } catch (err) {
+      console.error("CFB export failed:", err);
+      showAlertModal("Backup Export Failed", err?.message || "Unable to export encrypted backup.", "error");
+    }
+  });
+
+  const restoreInput = document.getElementById("storage-restore-cfb-input");
+  document.getElementById("storage-restore-cfb-btn")?.addEventListener("click", () => {
+    if (restoreInput) {
+      restoreInput.value = "";
+      restoreInput.click();
+    }
+  });
+
+  restoreInput?.addEventListener("change", async (e) => {
+    const file = e.target?.files?.[0];
+    if (e.target) e.target.value = "";
+    if (!file) return;
+
+    let envelope;
+    try {
+      envelope = await readAndValidateCfbFile(file);
+    } catch (err) {
+      showAlertModal("Invalid Backup File", err?.message || "This file is not a valid CertiFly (.cfb) backup.", "error");
+      return;
+    }
+
+    let passphrase = null;
+    if (envelope.encrypted === true) {
+      passphrase = await openCfbPassphraseModal({ mode: "restore", filename: file.name });
+      if (!passphrase) return;
+    }
+
+    let payload;
+    try {
+      payload = await decryptCfbEnvelope(envelope, passphrase);
+    } catch (err) {
+      showAlertModal("Decryption Failed", err?.message || "Incorrect passphrase or corrupted backup file.", "error");
+      return;
+    }
+
+    const summary = summarizeBackupPayload(payload);
+    const details = [
+      summary.hasProfile ? "Credentials" : null,
+      summary.hasAttestationPdf ? "Attestation PDF" : null,
+      summary.hasQsPdf ? "QS PDF" : null,
+      `${summary.historyCount} scan record(s)`
+    ].filter(Boolean).join(", ");
+
+    const confirmed = await showConfirmDialog({
+      title: "Restore Backup (.cfb)",
+      message: `Restore ${details} from "${file.name}"? This will replace your current app data and settings.`,
+      confirmText: "Restore & Reload",
+      cancelText: "Cancel",
+      type: "danger"
+    });
+    if (!confirmed) return;
+
+    try {
+      await applyFullBackupPayload(payload);
+      showToast("Backup restored. Reloading CertiFly...", "success");
+      setTimeout(() => location.reload(), 650);
+    } catch (err) {
+      console.error("CFB restore failed:", err);
+      showAlertModal("Restore Failed", err?.message || "Unable to restore backup data.", "error");
+    }
+  });
+
   document.getElementById("storage-clear-history-btn")?.addEventListener("click", clearHistory);
   document.getElementById("storage-reset-all-btn")?.addEventListener("click", async () => {
     const confirmed = await showConfirmDialog({ title: "Reset Application Data", message: "Are you sure you want to reset all CertiFly local storage data? This action cannot be undone.", confirmText: "Reset All Data", cancelText: "Cancel", type: "danger" });
     if (confirmed) {
-      localStorage.clear();
+      await clearAllAppData();
       location.reload();
     }
+  });
+}
+
+function openCfbPassphraseModal({ mode = "export", filename = "" } = {}) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById("cfb-passphrase-modal");
+    const titleEl = document.getElementById("cfb-modal-title");
+    const subtitleEl = document.getElementById("cfb-modal-subtitle");
+    const passInput = document.getElementById("cfb-passphrase-input");
+    const confirmWrap = document.getElementById("cfb-passphrase-confirm-wrap");
+    const confirmInput = document.getElementById("cfb-passphrase-confirm-input");
+    const toggleBtn = document.getElementById("cfb-passphrase-toggle-btn");
+    const errorEl = document.getElementById("cfb-modal-error");
+    const submitBtn = document.getElementById("cfb-modal-submit-btn");
+    const cancelBtn = document.getElementById("cfb-modal-cancel-btn");
+    const closeBtn = document.getElementById("cfb-modal-close-btn");
+
+    if (!modal || !passInput || !submitBtn) {
+      resolve(null);
+      return;
+    }
+
+    const isExport = mode === "export";
+    if (titleEl) titleEl.innerText = isExport ? "Encrypt Full Backup (.cfb)" : "Unlock Backup (.cfb)";
+    if (subtitleEl) {
+      subtitleEl.innerText = isExport
+        ? "Create a passphrase to encrypt your credentials, PDFs, history & settings."
+        : `Enter the passphrase used to encrypt ${filename || "this backup file"}.`;
+    }
+    if (submitBtn) submitBtn.innerText = isExport ? "Export .cfb" : "Decrypt";
+    if (confirmWrap) confirmWrap.classList.toggle("hidden", !isExport);
+
+    passInput.value = "";
+    passInput.type = "password";
+    if (confirmInput) {
+      confirmInput.value = "";
+      confirmInput.type = "password";
+    }
+    if (toggleBtn) toggleBtn.innerText = "Show";
+    if (errorEl) {
+      errorEl.innerText = "";
+      errorEl.classList.add("hidden");
+    }
+
+    const cleanup = (result) => {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      submitBtn.onclick = null;
+      if (cancelBtn) cancelBtn.onclick = null;
+      if (closeBtn) closeBtn.onclick = null;
+      if (toggleBtn) toggleBtn.onclick = null;
+      passInput.onkeydown = null;
+      if (confirmInput) confirmInput.onkeydown = null;
+      resolve(result);
+    };
+
+    const showErr = (msg) => {
+      if (!errorEl) return;
+      errorEl.innerText = msg;
+      errorEl.classList.remove("hidden");
+    };
+
+    const handleSubmit = () => {
+      const p1 = passInput.value || "";
+      if (p1.length < 4) {
+        showErr("Passphrase must be at least 4 characters.");
+        passInput.focus();
+        return;
+      }
+      if (isExport && confirmInput && p1 !== confirmInput.value) {
+        showErr("Passphrases do not match.");
+        confirmInput.focus();
+        return;
+      }
+      cleanup(p1);
+    };
+
+    if (toggleBtn) {
+      toggleBtn.onclick = () => {
+        const nextType = passInput.type === "password" ? "text" : "password";
+        passInput.type = nextType;
+        if (confirmInput) confirmInput.type = nextType;
+        toggleBtn.innerText = nextType === "password" ? "Show" : "Hide";
+      };
+    }
+
+    submitBtn.onclick = handleSubmit;
+    if (cancelBtn) cancelBtn.onclick = () => cleanup(null);
+    if (closeBtn) closeBtn.onclick = () => cleanup(null);
+
+    passInput.onkeydown = (ev) => {
+      if (ev.key === "Enter") {
+        if (isExport && confirmInput) confirmInput.focus();
+        else handleSubmit();
+      } else if (ev.key === "Escape") {
+        cleanup(null);
+      }
+    };
+    if (confirmInput) {
+      confirmInput.onkeydown = (ev) => {
+        if (ev.key === "Enter") handleSubmit();
+        else if (ev.key === "Escape") cleanup(null);
+      };
+    }
+
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+    setTimeout(() => passInput.focus(), 50);
   });
 }
 
