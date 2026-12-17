@@ -1,4 +1,4 @@
-// js/storage.js (0912_R385) - CertiFly Storage Engine (LocalStorage & IndexedDB)
+// js/storage.js (1712_R386) - CertiFly Storage Engine (LocalStorage & IndexedDB)
 
 const DB_NAME = 'CertiFlyDB';
 const DB_VERSION = 1;
@@ -674,4 +674,400 @@ export async function clearAllAppData() {
     console.error('Error clearing all app data:', e);
     return false;
   }
+}
+
+// ==================================================================
+// ENCRYPTED .CFB FULL BACKUP & RESTORE ENGINE (PBKDF2 + AES-GCM)
+// ==================================================================
+
+export const CFB_SCHEMA_VERSION = 1;
+const CFB_PBKDF2_ITERATIONS = 100000;
+const CFB_MAX_FILE_BYTES = 25 * 1024 * 1024;
+
+export const ALLOWED_BACKUP_LS_KEYS = [
+  'certifly_profile_data',
+  'certifly_attestation_data',
+  'certifly_qs_data',
+  'scan_history',
+  'certifly_threshold_days',
+  'certifly_history_limit',
+  'certifly_freshness_limit',
+  'certifly_theme_mode',
+  'certifly_text_size',
+  'certifly_festive_enabled'
+];
+
+const ALLOWED_BACKUP_LS_KEY_SET = new Set(ALLOWED_BACKUP_LS_KEYS);
+
+function getLocalBackupDateTag() {
+  const now = new Date();
+  return [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0')
+  ].join('-');
+}
+
+function arrayBufferToBase64(buffer) {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const chunk = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode.apply(null, chunk);
+  }
+  return btoa(binary);
+}
+
+function base64ToArrayBuffer(base64) {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes.buffer;
+}
+
+async function blobToBase64(blob) {
+  if (!blob || typeof blob.arrayBuffer !== 'function') return null;
+  const buf = await blob.arrayBuffer();
+  return arrayBufferToBase64(buf);
+}
+
+function base64ToPdfBlob(base64) {
+  if (!base64 || typeof base64 !== 'string') return null;
+  const buf = base64ToArrayBuffer(base64);
+  return new Blob([buf], { type: 'application/pdf' });
+}
+
+async function deriveCfbAesKey(passphrase, saltBytes, iterations, usages) {
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    throw new Error('Web Crypto API is unavailable. Ensure CertiFly is running over HTTPS.');
+  }
+  const encoder = new TextEncoder();
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(passphrase),
+    { name: 'PBKDF2' },
+    false,
+    ['deriveKey']
+  );
+
+  return await crypto.subtle.deriveKey(
+    {
+      name: 'PBKDF2',
+      salt: saltBytes,
+      iterations: iterations || CFB_PBKDF2_ITERATIONS,
+      hash: 'SHA-256'
+    },
+    keyMaterial,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    usages
+  );
+}
+
+export async function collectFullBackupPayload() {
+  const lsData = {};
+  for (const key of ALLOWED_BACKUP_LS_KEYS) {
+    try {
+      const val = localStorage.getItem(key);
+      if (val !== null) {
+        lsData[key] = val;
+      }
+    } catch (e) {}
+  }
+
+  let attestationPdfBase64 = null;
+  let qualificationSlipPdfBase64 = null;
+  try {
+    const attBlob = await getAttestationPdf();
+    if (attBlob) attestationPdfBase64 = await blobToBase64(attBlob);
+  } catch (e) {}
+  try {
+    const qsBlob = await getQualificationSlipPdf();
+    if (qsBlob) qualificationSlipPdfBase64 = await blobToBase64(qsBlob);
+  } catch (e) {}
+
+  return {
+    app: 'CertiFly',
+    schemaVersion: CFB_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    localStorage: lsData,
+    indexedDB: {
+      attestationPdfBase64,
+      qualificationSlipPdfBase64
+    }
+  };
+}
+
+export async function createEncryptedCfbBackup(passphrase) {
+  if (!passphrase || typeof passphrase !== 'string' || passphrase.length < 4) {
+    throw new Error('Please enter a passphrase of at least 4 characters.');
+  }
+
+  const payload = await collectFullBackupPayload();
+  const plaintextBytes = new TextEncoder().encode(JSON.stringify(payload));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+
+  const aesKey = await deriveCfbAesKey(passphrase, salt, CFB_PBKDF2_ITERATIONS, ['encrypt']);
+  const cipherBuffer = await crypto.subtle.encrypt(
+    { name: 'AES-GCM', iv },
+    aesKey,
+    plaintextBytes
+  );
+
+  return {
+    app: 'CertiFly',
+    format: 'cfb',
+    schemaVersion: CFB_SCHEMA_VERSION,
+    encrypted: true,
+    kdf: 'PBKDF2-SHA256',
+    iterations: CFB_PBKDF2_ITERATIONS,
+    cipher: 'AES-GCM-256',
+    exportedAt: payload.exportedAt,
+    salt: arrayBufferToBase64(salt),
+    iv: arrayBufferToBase64(iv),
+    ciphertext: arrayBufferToBase64(cipherBuffer)
+  };
+}
+
+export async function exportEncryptedCfbBackup(passphrase) {
+  const envelope = await createEncryptedCfbBackup(passphrase);
+  const jsonString = JSON.stringify(envelope, null, 2);
+  const filename = `cfbackup-${getLocalBackupDateTag()}.cfb`;
+  const blob = new Blob([jsonString], { type: 'application/octet-stream' });
+
+  if (typeof File !== 'undefined' && typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && typeof navigator.share === 'function') {
+    const file = new File([blob], filename, { type: 'application/octet-stream' });
+    if (navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: 'CertiFly Encrypted Backup' });
+        return { filename, shared: true };
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          return { filename, shared: false, cancelled: true };
+        }
+      }
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  return { filename, shared: false };
+}
+
+export function validateCfbEnvelopeSchema(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Corrupted backup format.');
+  }
+  if (data.app !== 'CertiFly' || data.format !== 'cfb') {
+    throw new Error('This file is not a CertiFly (.cfb) backup.');
+  }
+  if (typeof data.schemaVersion !== 'number' || data.schemaVersion < 1 || data.schemaVersion > CFB_SCHEMA_VERSION) {
+    throw new Error('Backup version is unsupported. Please update CertiFly.');
+  }
+
+  if (data.encrypted === true) {
+    const validCrypto =
+      typeof data.salt === 'string' && data.salt.length > 0 &&
+      typeof data.iv === 'string' && data.iv.length > 0 &&
+      typeof data.ciphertext === 'string' && data.ciphertext.length > 0;
+    if (!validCrypto) {
+      throw new Error('Encrypted backup is missing required security fields.');
+    }
+  } else if (!data.payload || typeof data.payload !== 'object') {
+    throw new Error('Backup payload is missing.');
+  }
+
+  return data;
+}
+
+export async function readAndValidateCfbFile(file) {
+  if (!file) {
+    throw new Error('No backup file selected.');
+  }
+  if (file.size === 0 || file.size > CFB_MAX_FILE_BYTES) {
+    throw new Error('Invalid backup file size.');
+  }
+
+  let rawText;
+  try {
+    rawText = await file.text();
+  } catch (e) {
+    throw new Error('Unable to read the selected file.');
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch (e) {
+    throw new Error('This file is not a valid CertiFly (.cfb) backup.');
+  }
+
+  return validateCfbEnvelopeSchema(parsed);
+}
+
+export function validateDecryptedBackupPayload(payload) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new Error('Decrypted backup data is invalid.');
+  }
+  if (payload.app && payload.app !== 'CertiFly') {
+    throw new Error('Backup payload does not belong to CertiFly.');
+  }
+
+  const sanitizedLs = {};
+  if (payload.localStorage && typeof payload.localStorage === 'object' && !Array.isArray(payload.localStorage)) {
+    for (const key of Object.keys(payload.localStorage)) {
+      if (ALLOWED_BACKUP_LS_KEY_SET.has(key) && typeof payload.localStorage[key] === 'string') {
+        sanitizedLs[key] = payload.localStorage[key];
+      }
+    }
+  }
+
+  if (sanitizedLs.scan_history !== undefined) {
+    let parsedHistory;
+    try {
+      parsedHistory = JSON.parse(sanitizedLs.scan_history);
+    } catch (e) {
+      throw new Error('Scan history in backup is malformed.');
+    }
+    if (!Array.isArray(parsedHistory)) {
+      throw new Error('Scan history in backup is malformed.');
+    }
+  }
+
+  const idb = (payload.indexedDB && typeof payload.indexedDB === 'object') ? payload.indexedDB : {};
+  return {
+    app: 'CertiFly',
+    schemaVersion: payload.schemaVersion || 1,
+    exportedAt: payload.exportedAt || null,
+    localStorage: sanitizedLs,
+    indexedDB: {
+      attestationPdfBase64: typeof idb.attestationPdfBase64 === 'string' ? idb.attestationPdfBase64 : null,
+      qualificationSlipPdfBase64: typeof idb.qualificationSlipPdfBase64 === 'string' ? idb.qualificationSlipPdfBase64 : null
+    }
+  };
+}
+
+export async function decryptCfbEnvelope(envelope, passphrase) {
+  validateCfbEnvelopeSchema(envelope);
+
+  if (envelope.encrypted !== true) {
+    return validateDecryptedBackupPayload(envelope.payload);
+  }
+
+  if (!passphrase || typeof passphrase !== 'string') {
+    throw new Error('Passphrase is required to decrypt this backup.');
+  }
+
+  const saltBytes = new Uint8Array(base64ToArrayBuffer(envelope.salt));
+  const ivBytes = new Uint8Array(base64ToArrayBuffer(envelope.iv));
+  const cipherBuffer = base64ToArrayBuffer(envelope.ciphertext);
+  const iterations = typeof envelope.iterations === 'number' && envelope.iterations >= 10000
+    ? envelope.iterations
+    : CFB_PBKDF2_ITERATIONS;
+
+  const aesKey = await deriveCfbAesKey(passphrase, saltBytes, iterations, ['decrypt']);
+
+  let plainBuffer;
+  try {
+    plainBuffer = await crypto.subtle.decrypt(
+      { name: 'AES-GCM', iv: ivBytes },
+      aesKey,
+      cipherBuffer
+    );
+  } catch (err) {
+    throw new Error('Incorrect passphrase or corrupted backup file.');
+  }
+
+  let parsedPayload;
+  try {
+    const jsonText = new TextDecoder().decode(plainBuffer);
+    parsedPayload = JSON.parse(jsonText);
+  } catch (err) {
+    throw new Error('Decrypted backup payload is corrupted.');
+  }
+
+  return validateDecryptedBackupPayload(parsedPayload);
+}
+
+export function summarizeBackupPayload(payload) {
+  const ls = payload.localStorage || {};
+  let historyCount = 0;
+  if (ls.scan_history) {
+    try {
+      const arr = JSON.parse(ls.scan_history);
+      if (Array.isArray(arr)) historyCount = arr.length;
+    } catch (e) {}
+  }
+  let hasProfile = false;
+  if (ls.certifly_profile_data) {
+    try {
+      const p = JSON.parse(ls.certifly_profile_data);
+      hasProfile = Boolean(p && (p.url || p.passportNo || p.attestationFileName));
+    } catch (e) {}
+  }
+  const hasAttestationPdf = Boolean(payload.indexedDB && payload.indexedDB.attestationPdfBase64);
+  const hasQsPdf = Boolean(payload.indexedDB && payload.indexedDB.qualificationSlipPdfBase64);
+  return {
+    exportedAt: payload.exportedAt,
+    historyCount,
+    hasProfile,
+    hasAttestationPdf,
+    hasQsPdf,
+    lsKeyCount: Object.keys(ls).length
+  };
+}
+
+export async function applyFullBackupPayload(payload) {
+  const validated = validateDecryptedBackupPayload(payload);
+
+  for (const key of ALLOWED_BACKUP_LS_KEYS) {
+    try {
+      localStorage.removeItem(key);
+    } catch (e) {}
+  }
+
+  for (const [key, value] of Object.entries(validated.localStorage)) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (e) {
+      console.error(`Failed restoring key ${key}:`, e);
+    }
+  }
+
+  try {
+    const rawHist = localStorage.getItem('scan_history');
+    const parsedHist = rawHist ? JSON.parse(rawHist) : [];
+    scanHistory = Array.isArray(parsedHist) ? parsedHist : [];
+  } catch (e) {
+    scanHistory = [];
+  }
+  enforceHistoryLimit();
+
+  if (validated.indexedDB.attestationPdfBase64) {
+    const attBlob = base64ToPdfBlob(validated.indexedDB.attestationPdfBase64);
+    if (attBlob) await setAttestationPdf(attBlob);
+  } else {
+    await removeAttestationPdf();
+  }
+
+  if (validated.indexedDB.qualificationSlipPdfBase64) {
+    const qsBlob = base64ToPdfBlob(validated.indexedDB.qualificationSlipPdfBase64);
+    if (qsBlob) await setQualificationSlipPdf(qsBlob);
+  } else {
+    await removeQualificationSlipPdf();
+  }
+
+  requestPersistentStorage();
+  return summarizeBackupPayload(validated);
 }
