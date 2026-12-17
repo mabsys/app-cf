@@ -1,4 +1,4 @@
-// ./js/festiveEngine.js (1512_R127) - CertiFly Hybrid Festive & Seasonal Overlay Engine
+// ./js/festiveEngine.js (1512_R129) - CertiFly Hybrid Festive & Seasonal Overlay Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -20,7 +20,7 @@ export const DEFAULT_FESTIVE_CONFIG = {
       badgeText: "Happy World Pilots' Day!",
       icon: "pilots-wings",
       stickerUrl: "./assets/festive/pilots.png",
-      doodle: { mode: "replace-plane" }
+      doodle: { mode: "backdrop-right" }
     },
     {
       id: "merdeka_day",
@@ -34,7 +34,7 @@ export const DEFAULT_FESTIVE_CONFIG = {
       badgeText: "Selamat Hari Merdeka!",
       icon: "flag-star",
       stickerUrl: "./assets/festive/merdeka.png",
-      doodle: { mode: "replace-plane" }
+      doodle: { mode: "backdrop-right" }
     },
     {
       id: "hari_malaysia",
@@ -48,7 +48,7 @@ export const DEFAULT_FESTIVE_CONFIG = {
       badgeText: "Selamat Hari Malaysia!",
       icon: "flag-star",
       stickerUrl: "./assets/festive/malaysia.png",
-      doodle: { mode: "replace-plane" }
+      doodle: { mode: "backdrop-right" }
     },
     {
       id: "christmas_2026",
@@ -62,7 +62,7 @@ export const DEFAULT_FESTIVE_CONFIG = {
       badgeText: "Merry Christmas!",
       icon: "snow-sparkle",
       stickerUrl: "./assets/festive/xmas.png",
-      doodle: { mode: "replace-plane" }
+      doodle: { mode: "backdrop-right" }
     }
   ]
 };
@@ -320,42 +320,29 @@ export function mountFestiveOverlay(overrideDateStr = null) {
   if (!activeEvent) return;
 
   const slot = document.getElementById('cf-plane-slot');
-  if (!slot) return;
+  const anchor = document.getElementById('cf-logo-doodle-anchor') || (slot ? slot.parentElement : null);
+  if (!anchor) return;
 
-  if (slot.dataset.originalPlaneHtml === undefined) {
-    slot.dataset.originalPlaneHtml = slot.innerHTML;
-  }
-  if (slot.dataset.originalClassName === undefined) {
-    slot.dataset.originalClassName = slot.className;
-  }
+  // Ensure isolated stacking context so -z-10 paints behind "CertiFly" but above header bg
+  anchor.classList.add('isolate');
 
-  const mode = (activeEvent.doodle && activeEvent.doodle.mode) || 'replace-plane';
-
-  if (mode === 'overlap-plane') {
-    const sticker = document.createElement('span');
-    sticker.id = 'hero-festive-sticker';
-    sticker.className = 'absolute -top-2.5 -right-1.5 z-20 w-5 h-5 rotate-12 pointer-events-none select-none inline-flex items-center justify-center';
-    sticker.innerHTML = renderStickerAsset(activeEvent);
-    slot.appendChild(sticker);
-    return;
+  // Hide the paper plane while festive backdrop is active
+  if (slot) {
+    slot.classList.add('hidden');
   }
 
-  // Default: 'replace-plane' — 20x20px icon lifted & shifted right (-top-2.5 -right-4) to clear "y"
-  slot.className = slot.dataset.originalClassName
-    .replace('-top-1', '-top-2.5')
-    .replace('-right-3', '-right-4');
-  slot.innerHTML = `<span id="hero-festive-sticker" class="inline-flex w-5 h-5 items-center justify-center pointer-events-none select-none">${renderStickerAsset(activeEvent)}</span>`;
+  // Option 1: 44x44px -z-10 backdrop tucked at -top-2.5 -right-4 behind "y"
+  const sticker = document.createElement('div');
+  sticker.id = 'hero-festive-sticker';
+  sticker.className = 'absolute -top-2.5 -right-4 -z-10 w-11 h-11 opacity-85 pointer-events-none select-none overflow-visible transition-opacity duration-200';
+  sticker.innerHTML = renderStickerAsset(activeEvent);
+  anchor.appendChild(sticker);
 }
 
 export function unmountFestiveOverlay() {
   const slot = document.getElementById('cf-plane-slot');
   if (slot) {
-    if (slot.dataset.originalPlaneHtml !== undefined) {
-      slot.innerHTML = slot.dataset.originalPlaneHtml;
-    }
-    if (slot.dataset.originalClassName !== undefined) {
-      slot.className = slot.dataset.originalClassName;
-    }
+    slot.classList.remove('hidden');
   }
   const stray = document.getElementById('hero-festive-sticker');
   if (stray) {
