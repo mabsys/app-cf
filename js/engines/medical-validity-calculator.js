@@ -1,29 +1,136 @@
-// ./engines/medical-validity-calculator.js (3010_R292) - Medical Certificate Validity Engine & CAAM End-Of-Month Rule
-
+// ./engines/medical-validity-calculator.js (1712_R293) - Medical Certificate Validity Engine & CAAM End-Of-Month Rule
 /**
  * Medical Certificate Validity & Interruption Engine (v2)
  * Grounded in MCAR / CAAM Regulations and OM-A Policies
- * 
+ *
+ * Supports:
+ * - Standard Examination Mode (examDate + dob + optional currentExpiryDate)
+ * - Window-Check Mode (currentExpiryDate + dob without examDate)
+ * - Initial Issue Guard (hasPriorExpiry flag)
+ *
  * Excludes:
  * - Operational Status & Duty Clearance Results (evaluateOperationalStatus)
  */
 
 class MedicalValidityEngine {
+  static parseLocalDate(input) {
+    if (input instanceof Date) {
+      if (isNaN(input.getTime())) return new Date(NaN);
+      return new Date(input.getFullYear(), input.getMonth(), input.getDate());
+    }
+    if (typeof input === 'string') {
+      const trimmed = input.trim();
+      const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+      if (isoMatch) {
+        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+      }
+      const parsed = new Date(trimmed);
+      if (isNaN(parsed.getTime())) return new Date(NaN);
+      return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+    }
+    return new Date(NaN);
+  }
+
+  static formatLocalISO(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  static getTodayLocal() {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+
   /**
-   * Calculates the medical certificate validity and new expiry date.
-   * 
+   * Calculates the medical certificate validity, new expiry date, or 45-day renewal window.
+   *
    * @param {Object} params
    * @param {string|Date} params.dob - Pilot Date of Birth (YYYY-MM-DD or Date)
-   * @param {string|Date} params.examDate - Date of medical examination
-   * @param {string|Date} [params.currentExpiryDate] - Current medical expiry date (if renewing)
-   * @returns {Object} Calculation results including age, validity months, new expiry date, anniversary preserved flag.
+   * @param {string|Date|null} [params.examDate=null] - Date of medical examination (optional if currentExpiryDate is provided)
+   * @param {string|Date|null} [params.currentExpiryDate=null] - Current medical expiry date (if renewing or checking window)
+   * @returns {Object} Calculation results including age, validity months, expiry date, DAME earliest date, and window status.
    */
-  static calculateValidity({ dob, examDate, currentExpiryDate = null }) {
-    const dobDate = new Date(dob);
-    const exam = new Date(examDate);
-    
-    if (isNaN(dobDate.getTime()) || isNaN(exam.getTime())) {
-      throw new Error("Invalid date provided for DOB or Examination Date.");
+  static calculateValidity({ dob, examDate = null, currentExpiryDate = null }) {
+    const dobDate = this.parseLocalDate(dob);
+    if (isNaN(dobDate.getTime())) {
+      throw new Error("Invalid date provided for DOB.");
+    }
+
+    const hasExamDate = Boolean(examDate && String(examDate).trim());
+    const hasPriorExpiry = Boolean(currentExpiryDate && String(currentExpiryDate).trim());
+
+    if (!hasExamDate && !hasPriorExpiry) {
+      throw new Error("Either Examination Date or Current Expiry Date must be provided.");
+    }
+
+    const currentExpiry = hasPriorExpiry ? this.parseLocalDate(currentExpiryDate) : null;
+    if (hasPriorExpiry && isNaN(currentExpiry.getTime())) {
+      throw new Error("Invalid date provided for Current Expiry Date.");
+    }
+
+    // Window-Check Mode: only Current Expiry Date provided (no Examination Date)
+    if (!hasExamDate && hasPriorExpiry) {
+      const today = this.getTodayLocal();
+      const age = this.calculateAge(dobDate, today);
+
+      if (age >= 65) {
+        return {
+          isWindowCheckOnly: true,
+          hasPriorExpiry: true,
+          age,
+          isEligible: false,
+          reason: "Commercial Air Transport pilot privileges cease at Age 65.",
+          validityMonths: 0,
+          examDate: null,
+          currentExpiryDate: this.formatLocalISO(currentExpiry),
+          newExpiryDate: null,
+          dameEarliestDate: null,
+          restrictions: ["Ceased - Age 65+"]
+        };
+      }
+
+      const validityMonths = (age >= 60) ? 6 : 12;
+      const windowStart = new Date(
+        currentExpiry.getFullYear(),
+        currentExpiry.getMonth(),
+        currentExpiry.getDate() - 45
+      );
+      const dameEarliestStr = this.formatLocalISO(windowStart);
+      const currentExpiryStr = this.formatLocalISO(currentExpiry);
+
+      const daysUntilExpiry = Math.round((currentExpiry.getTime() - today.getTime()) / 86400000);
+      let windowStatus = 'too_soon';
+      if (daysUntilExpiry < 0) {
+        windowStatus = 'expired';
+      } else if (daysUntilExpiry <= 45) {
+        windowStatus = 'open';
+      }
+      const daysUntilWindowOpens = daysUntilExpiry > 45 ? daysUntilExpiry - 45 : 0;
+
+      return {
+        isWindowCheckOnly: true,
+        hasPriorExpiry: true,
+        age,
+        isEligible: true,
+        validityMonths,
+        anniversaryPreserved: windowStatus === 'open',
+        examDate: null,
+        currentExpiryDate: currentExpiryStr,
+        newExpiryDate: currentExpiryStr,
+        dameEarliestDate: dameEarliestStr,
+        windowStatus,
+        daysUntilExpiry,
+        daysUntilWindowOpens,
+        restrictions: age >= 60 ? ["Multi-pilot crew operations only (Single-pilot prohibited)"] : []
+      };
+    }
+
+    // Standard Examination Mode
+    const exam = this.parseLocalDate(examDate);
+    if (isNaN(exam.getTime())) {
+      throw new Error("Invalid date provided for Examination Date.");
     }
 
     // 1. Calculate Age at time of examination
@@ -32,32 +139,32 @@ class MedicalValidityEngine {
     // Hard Age Ceiling Check
     if (age >= 65) {
       return {
+        isWindowCheckOnly: false,
+        hasPriorExpiry,
         age,
         isEligible: false,
         reason: "Commercial Air Transport pilot privileges cease at Age 65.",
         validityMonths: 0,
-        newExpiryDate: null
+        examDate: this.formatLocalISO(exam),
+        currentExpiryDate: hasPriorExpiry ? this.formatLocalISO(currentExpiry) : null,
+        newExpiryDate: null,
+        dameEarliestDate: null,
+        restrictions: ["Ceased - Age 65+"]
       };
     }
 
     // 2. Determine Validity Duration (12 months < Age 60; 6 months >= Age 60)
     const validityMonths = (age >= 60) ? 6 : 12;
-
     let baseDate = new Date(exam);
     let anniversaryPreserved = false;
 
     // 3. Apply 45-Day Window Rule if existing expiry date is provided
-    if (currentExpiryDate) {
-      const currentExpiry = new Date(currentExpiryDate);
-      if (!isNaN(currentExpiry.getTime())) {
-        const diffTime = currentExpiry.getTime() - exam.getTime();
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-        // If exam is conducted within 45 days prior to current expiry
-        if (diffDays >= 0 && diffDays <= 45) {
-          baseDate = new Date(currentExpiry);
-          anniversaryPreserved = true;
-        }
+    if (hasPriorExpiry && currentExpiry) {
+      const diffDays = Math.round((currentExpiry.getTime() - exam.getTime()) / 86400000);
+      // If exam is conducted within 45 days prior to current expiry
+      if (diffDays >= 0 && diffDays <= 45) {
+        baseDate = new Date(currentExpiry);
+        anniversaryPreserved = true;
       }
     }
 
@@ -65,26 +172,25 @@ class MedicalValidityEngine {
     const targetYear = baseDate.getFullYear();
     const targetMonth = baseDate.getMonth() + validityMonths;
     const newExpiryDate = new Date(targetYear, targetMonth + 1, 0);
-
-    const year = newExpiryDate.getFullYear();
-    const month = String(newExpiryDate.getMonth() + 1).padStart(2, '0');
-    const day = String(newExpiryDate.getDate()).padStart(2, '0');
-    const newExpiryStr = `${year}-${month}-${day}`;
+    const newExpiryStr = this.formatLocalISO(newExpiryDate);
 
     // Calculate DAME Earliest Date (45 days prior to newExpiryDate)
-    const dameEarliestDate = new Date(newExpiryDate);
-    dameEarliestDate.setDate(dameEarliestDate.getDate() - 45);
-    const dYear = dameEarliestDate.getFullYear();
-    const dMonth = String(dameEarliestDate.getMonth() + 1).padStart(2, '0');
-    const dDay = String(dameEarliestDate.getDate()).padStart(2, '0');
-    const dameEarliestStr = `${dYear}-${dMonth}-${dDay}`;
+    const dameEarliestDate = new Date(
+      newExpiryDate.getFullYear(),
+      newExpiryDate.getMonth(),
+      newExpiryDate.getDate() - 45
+    );
+    const dameEarliestStr = this.formatLocalISO(dameEarliestDate);
 
     return {
+      isWindowCheckOnly: false,
+      hasPriorExpiry,
       age,
       isEligible: true,
       validityMonths,
       anniversaryPreserved,
-      examDate: exam.toISOString().split('T')[0],
+      examDate: this.formatLocalISO(exam),
+      currentExpiryDate: hasPriorExpiry ? this.formatLocalISO(currentExpiry) : null,
       newExpiryDate: newExpiryStr,
       dameEarliestDate: dameEarliestStr,
       restrictions: age >= 60 ? ["Multi-pilot crew operations only (Single-pilot prohibited)"] : []
@@ -93,7 +199,7 @@ class MedicalValidityEngine {
 
   /**
    * Assesses medical interruption, anaesthetics, and accident grounding buffers.
-   * 
+   *
    * @param {Object} params
    * @param {number} [params.absenceDays=0] - Continuous medical leave / illness duration in days
    * @param {string} [params.anaestheticType='none'] - 'none', 'local', or 'general_spinal'
@@ -145,6 +251,7 @@ class MedicalValidityEngine {
 
 // ES Module exports
 export { MedicalValidityEngine };
+
 export function calculateMedicalValidity(params) {
   return MedicalValidityEngine.calculateValidity(params);
 }
