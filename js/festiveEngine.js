@@ -1,4 +1,4 @@
-// ./js/festiveEngine.js (1512_R129) - CertiFly Hybrid Festive & Seasonal Overlay Engine
+// ./js/festiveEngine.js (1512_R130) - CertiFly Hybrid Festive & Seasonal Overlay Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -331,10 +331,10 @@ export function mountFestiveOverlay(overrideDateStr = null) {
     slot.classList.add('hidden');
   }
 
-  // Option 1: 44x44px -z-10 backdrop tucked at -top-2.5 -right-4 behind "y"
+  // Option 1: 44x44px -z-10 backdrop tucked at -top-2.5 -right-5 behind "y"
   const sticker = document.createElement('div');
   sticker.id = 'hero-festive-sticker';
-  sticker.className = 'absolute -top-2.5 -right-4 -z-10 w-11 h-11 opacity-85 pointer-events-none select-none overflow-visible transition-opacity duration-200';
+  sticker.className = 'absolute -top-2.5 -right-5 -z-10 w-11 h-11 opacity-85 pointer-events-none select-none overflow-visible transition-opacity duration-200';
   sticker.innerHTML = renderStickerAsset(activeEvent);
   anchor.appendChild(sticker);
 }
