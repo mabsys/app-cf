@@ -1,4 +1,4 @@
-// ./js/tools.js (0912_R446) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
+// ./js/tools.js (1712_R447) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -222,8 +222,9 @@ export function executeAndFlipCard(toolType) {
 
   // Validate required inputs before flipping
   if (normType === 'medical') {
-    const val = document.getElementById('input-med-exam-date')?.value;
-    if (!val) {
+    const examVal = document.getElementById('input-med-exam-date')?.value;
+    const expVal = document.getElementById('input-med-current-expiry')?.value;
+    if (!examVal && !expVal) {
       openEfbDatePicker('input-med-exam-date', 'MEDICAL EXAM DATE');
       return;
     }
@@ -310,12 +311,38 @@ export function runToolCalculation(toolType, inputData = {}) {
   try {
     switch (normType) {
       case 'medical': {
-        const examDate = inputData.examDate || document.getElementById('input-med-exam-date')?.value || new Date().toISOString().split('T')[0];
-        let dobStr = inputData.dob || document.getElementById('input-med-dob')?.value;
-        const currentExpiryDate = inputData.currentExpiryDate || document.getElementById('input-med-current-expiry')?.value || null;
+        const parseMedLocal = (val) => {
+          if (val instanceof Date) {
+            return isNaN(val.getTime()) ? new Date(NaN) : new Date(val.getFullYear(), val.getMonth(), val.getDate());
+          }
+          if (typeof val === 'string') {
+            const trimmed = val.trim();
+            const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+            if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            const d = new Date(trimmed);
+            return isNaN(d.getTime()) ? new Date(NaN) : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+          }
+          return new Date(NaN);
+        };
+        const formatMedLocalISO = (d) => {
+          const yy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          return `${yy}-${mm}-${dd}`;
+        };
 
-        // Ensure valid dobStr with fallback to stored profile DOB or examYear - 40
-        if (!dobStr || isNaN(new Date(dobStr).getTime())) {
+        const rawExamInput = (inputData.examDate !== undefined ? inputData.examDate : document.getElementById('input-med-exam-date')?.value) || '';
+        const rawExpInput = (inputData.currentExpiryDate !== undefined ? inputData.currentExpiryDate : document.getElementById('input-med-current-expiry')?.value) || '';
+        const currentExpiryDate = String(rawExpInput).trim() || null;
+        let examDate = String(rawExamInput).trim() || null;
+        if (!examDate && !currentExpiryDate) {
+          examDate = formatMedLocalISO(new Date());
+        }
+
+        let dobStr = inputData.dob || document.getElementById('input-med-dob')?.value;
+
+        // Ensure valid dobStr with fallback to stored profile DOB or refYear - 40
+        if (!dobStr || isNaN(parseMedLocal(dobStr).getTime())) {
           try {
             const pData = localStorage.getItem('certifly_profile_data');
             if (pData) {
@@ -324,9 +351,9 @@ export function runToolCalculation(toolType, inputData = {}) {
             }
           } catch (e) {}
         }
-        if (!dobStr || isNaN(new Date(dobStr).getTime())) {
-          const examYear = new Date(examDate).getFullYear() || new Date().getFullYear();
-          dobStr = (examYear - 40) + "-01-01";
+        if (!dobStr || isNaN(parseMedLocal(dobStr).getTime())) {
+          const refYear = (examDate ? parseMedLocal(examDate).getFullYear() : new Date().getFullYear()) || new Date().getFullYear();
+          dobStr = (refYear - 40) + "-01-01";
         }
 
         const calcParams = { dob: dobStr, examDate, currentExpiryDate };
@@ -342,7 +369,7 @@ export function runToolCalculation(toolType, inputData = {}) {
             try {
               result = MedicalEngineModule.calculateMedicalValidity(calcParams);
             } catch (e) {
-              result = MedicalEngineModule.calculateMedicalValidity(examDate, dobStr);
+              if (examDate) result = MedicalEngineModule.calculateMedicalValidity(examDate, dobStr);
             }
           }
         }
@@ -353,67 +380,126 @@ export function runToolCalculation(toolType, inputData = {}) {
 
         // Full fallback calculation if engine method not resolved
         if (!result) {
-          const dobDate = new Date(dobStr);
-          const exam = new Date(examDate);
-          let age = exam.getFullYear() - dobDate.getFullYear();
-          const mDiff = exam.getMonth() - dobDate.getMonth();
-          if (mDiff < 0 || (mDiff === 0 && exam.getDate() < dobDate.getDate())) age--;
+          const dobDate = parseMedLocal(dobStr);
+          const now = new Date();
+          const todayLocal = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          const hasPriorExpiry = Boolean(currentExpiryDate);
 
-          if (age >= 65) {
-            result = {
-              age,
-              isEligible: false,
-              reason: 'Commercial Air Transport pilot privileges cease at Age 65.',
-              validityMonths: 0,
-              newExpiryDate: null,
-              dameEarliestDate: null,
-              restrictions: ['Ceased - Age 65+']
-            };
+          if (!examDate && hasPriorExpiry) {
+            const currentExpiry = parseMedLocal(currentExpiryDate);
+            let age = todayLocal.getFullYear() - dobDate.getFullYear();
+            const mDiff = todayLocal.getMonth() - dobDate.getMonth();
+            if (mDiff < 0 || (mDiff === 0 && todayLocal.getDate() < dobDate.getDate())) age--;
+
+            if (age >= 65) {
+              result = {
+                isWindowCheckOnly: true,
+                hasPriorExpiry: true,
+                age,
+                isEligible: false,
+                reason: 'Commercial Air Transport pilot privileges cease at Age 65.',
+                validityMonths: 0,
+                examDate: null,
+                currentExpiryDate: formatMedLocalISO(currentExpiry),
+                newExpiryDate: null,
+                dameEarliestDate: null,
+                restrictions: ['Ceased - Age 65+']
+              };
+            } else {
+              const validityMonths = age >= 60 ? 6 : 12;
+              const dameEarliest = new Date(currentExpiry.getFullYear(), currentExpiry.getMonth(), currentExpiry.getDate() - 45);
+              const daysUntilExpiry = Math.round((currentExpiry.getTime() - todayLocal.getTime()) / 86400000);
+              let windowStatus = 'too_soon';
+              if (daysUntilExpiry < 0) windowStatus = 'expired';
+              else if (daysUntilExpiry <= 45) windowStatus = 'open';
+              const daysUntilWindowOpens = daysUntilExpiry > 45 ? daysUntilExpiry - 45 : 0;
+
+              result = {
+                isWindowCheckOnly: true,
+                hasPriorExpiry: true,
+                age,
+                isEligible: true,
+                validityMonths,
+                anniversaryPreserved: windowStatus === 'open',
+                examDate: null,
+                currentExpiryDate: formatMedLocalISO(currentExpiry),
+                newExpiryDate: formatMedLocalISO(currentExpiry),
+                dameEarliestDate: formatMedLocalISO(dameEarliest),
+                windowStatus,
+                daysUntilExpiry,
+                daysUntilWindowOpens,
+                restrictions: age >= 60 ? ['Multi-pilot crew operations only (Single-pilot prohibited)'] : []
+              };
+            }
           } else {
-            const validityMonths = age >= 60 ? 6 : 12;
-            let baseDate = new Date(exam);
-            let anniversaryPreserved = false;
+            const exam = parseMedLocal(examDate);
+            let age = exam.getFullYear() - dobDate.getFullYear();
+            const mDiff = exam.getMonth() - dobDate.getMonth();
+            if (mDiff < 0 || (mDiff === 0 && exam.getDate() < dobDate.getDate())) age--;
 
-            if (currentExpiryDate) {
-              const currentExpiry = new Date(currentExpiryDate);
-              if (!isNaN(currentExpiry.getTime())) {
-                const diffTime = currentExpiry.getTime() - exam.getTime();
-                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                if (diffDays >= 0 && diffDays <= 45) {
-                  baseDate = new Date(currentExpiry);
-                  anniversaryPreserved = true;
+            if (age >= 65) {
+              result = {
+                isWindowCheckOnly: false,
+                hasPriorExpiry,
+                age,
+                isEligible: false,
+                reason: 'Commercial Air Transport pilot privileges cease at Age 65.',
+                validityMonths: 0,
+                examDate: formatMedLocalISO(exam),
+                currentExpiryDate: hasPriorExpiry ? formatMedLocalISO(parseMedLocal(currentExpiryDate)) : null,
+                newExpiryDate: null,
+                dameEarliestDate: null,
+                restrictions: ['Ceased - Age 65+']
+              };
+            } else {
+              const validityMonths = age >= 60 ? 6 : 12;
+              let baseDate = new Date(exam);
+              let anniversaryPreserved = false;
+
+              if (hasPriorExpiry) {
+                const currentExpiry = parseMedLocal(currentExpiryDate);
+                if (!isNaN(currentExpiry.getTime())) {
+                  const diffTime = currentExpiry.getTime() - exam.getTime();
+                  const diffDays = Math.round(diffTime / 86400000);
+                  if (diffDays >= 0 && diffDays <= 45) {
+                    baseDate = new Date(currentExpiry);
+                    anniversaryPreserved = true;
+                  }
                 }
               }
+
+              const targetYear = baseDate.getFullYear();
+              const targetMonth = baseDate.getMonth() + validityMonths;
+              const exp = new Date(targetYear, targetMonth + 1, 0);
+              const newExpStr = formatMedLocalISO(exp);
+              const dameEarliest = new Date(exp.getFullYear(), exp.getMonth(), exp.getDate() - 45);
+
+              result = {
+                isWindowCheckOnly: false,
+                hasPriorExpiry,
+                age,
+                isEligible: true,
+                validityMonths,
+                anniversaryPreserved,
+                examDate: formatMedLocalISO(exam),
+                currentExpiryDate: hasPriorExpiry ? formatMedLocalISO(parseMedLocal(currentExpiryDate)) : null,
+                newExpiryDate: newExpStr,
+                dameEarliestDate: formatMedLocalISO(dameEarliest),
+                restrictions: age >= 60 ? ['Multi-pilot crew operations only (Single-pilot prohibited)'] : []
+              };
             }
-
-            const targetYear = baseDate.getFullYear();
-            const targetMonth = baseDate.getMonth() + validityMonths;
-            const exp = new Date(targetYear, targetMonth + 1, 0);
-            const yStr = exp.getFullYear();
-            const mStr = String(exp.getMonth() + 1).padStart(2, '0');
-            const dStr = String(exp.getDate()).padStart(2, '0');
-            const newExpStr = `${yStr}-${mStr}-${dStr}`;
-            const dameEarliest = new Date(exp);
-            dameEarliest.setDate(dameEarliest.getDate() - 45);
-
-            result = {
-              age,
-              isEligible: true,
-              validityMonths,
-              anniversaryPreserved,
-              examDate: exam.toISOString().split('T')[0],
-              newExpiryDate: newExpStr,
-              dameEarliestDate: dameEarliest.toISOString().split('T')[0],
-              restrictions: age >= 60 ? ['Multi-pilot crew operations only (Single-pilot prohibited)'] : []
-            };
           }
         }
 
-        if (result && result.newExpiryDate && !result.dameEarliestDate) {
-          const expDate = new Date(result.newExpiryDate);
-          const dameEarliest = new Date(expDate);
-          dameEarliest.setDate(dameEarliest.getDate() - 45);
-          result.dameEarliestDate = dameEarliest.toISOString().split('T')[0];
+        if (result) {
+          if (result.hasPriorExpiry === undefined) {
+            result.hasPriorExpiry = Boolean(currentExpiryDate);
+          }
+          if (result.newExpiryDate && !result.dameEarliestDate) {
+            const expDate = parseMedLocal(result.newExpiryDate);
+            const dameEarliest = new Date(expDate.getFullYear(), expDate.getMonth(), expDate.getDate() - 45);
+            result.dameEarliestDate = formatMedLocalISO(dameEarliest);
+          }
         }
         break;
       }
@@ -896,6 +982,10 @@ export function normalizeOutput(toolType, rawResult) {
       const age = rawResult && rawResult.age !== undefined ? rawResult.age : 40;
       const validityMonths = rawResult && rawResult.validityMonths !== undefined ? rawResult.validityMonths : (age >= 60 ? 6 : 12);
       const isPreserved = rawResult ? !!rawResult.anniversaryPreserved : false;
+      const isWindowCheckOnly = rawResult ? !!rawResult.isWindowCheckOnly : false;
+      const hasPriorExpiry = rawResult && rawResult.hasPriorExpiry !== undefined
+        ? !!rawResult.hasPriorExpiry
+        : Boolean(rawResult && rawResult.currentExpiryDate);
 
       if (!isEligible || age >= 65) {
         const calcNotes = (rawResult && rawResult.notes && Array.isArray(rawResult.notes)) ? [...rawResult.notes] : [];
@@ -905,7 +995,7 @@ export function normalizeOutput(toolType, rawResult) {
           statusTheme: 'rose',
           statusBadge: 'CEASED (AGE 65+)',
           statusClass: 'bg-rose-600',
-          headlineTitle: 'NEW MEDICAL EXPIRY',
+          headlineTitle: isWindowCheckOnly ? '45-DAY WINDOW OPENS' : 'NEW MEDICAL EXPIRY',
           headlineValue: 'CEASED (AGE 65+)',
           targetClockLabel: '45-DAYS RENEWAL WINDOW',
           targetClockValue: 'PRIVILEGES CEASED',
@@ -913,6 +1003,54 @@ export function normalizeOutput(toolType, rawResult) {
             { label: 'AGE', value: `${age} Years` },
             { label: 'VALIDITY', value: '0 Months' },
             { label: 'CREW LIMITATION', value: 'Commercial Privileges Ceased' }
+          ],
+          auditNotes: ['Grounded in CAAM CAD 1 PEL Section 1.2.5.2 & OM-A 5.1.4.4.']
+        };
+      }
+
+      const isOML = age >= 60 || (rawResult && rawResult.restrictions && rawResult.restrictions.length > 0);
+      const calcNotes = (rawResult && rawResult.notes && Array.isArray(rawResult.notes)) ? [...rawResult.notes] : [];
+
+      if (isWindowCheckOnly) {
+        const currExpRaw = rawResult.currentExpiryDate || rawResult.newExpiryDate;
+        const currExpStr = currExpRaw ? formatDateDDMMMYYYY(currExpRaw) : '31 OCT 2027';
+        const windowStartStr = rawResult.dameEarliestDate ? formatDateDDMMMYYYY(rawResult.dameEarliestDate) : '16 SEP 2027';
+        const windowStr = `${windowStartStr} to ${currExpStr}`;
+        const windowStatus = rawResult.windowStatus || 'too_soon';
+        const daysUntilExpiry = typeof rawResult.daysUntilExpiry === 'number' ? rawResult.daysUntilExpiry : 0;
+        const daysUntilWindowOpens = typeof rawResult.daysUntilWindowOpens === 'number' ? rawResult.daysUntilWindowOpens : 0;
+
+        let statusTheme = 'emerald';
+        let statusBadge = 'RENEWAL WINDOW OPEN';
+        let statusClass = 'bg-emerald-600';
+
+        if (windowStatus === 'expired') {
+          statusTheme = 'rose';
+          statusBadge = 'MEDICAL EXPIRED';
+          statusClass = 'bg-rose-600';
+          calcNotes.unshift(`Medical certificate expired on ${currExpStr} (${Math.abs(daysUntilExpiry)} day(s) overdue).`);
+        } else if (windowStatus === 'too_soon') {
+          statusTheme = 'amber';
+          statusBadge = 'WINDOW NOT OPEN';
+          statusClass = 'bg-amber-600';
+          calcNotes.push(`45-day DAME renewal window opens on ${windowStartStr} (in ${daysUntilWindowOpens} day(s)).`);
+        } else {
+          calcNotes.push(`Within 45-day DAME renewal window (${daysUntilExpiry} day(s) remaining until ${currExpStr}).`);
+        }
+
+        return {
+          calculationNotes: calcNotes,
+          statusTheme,
+          statusBadge,
+          statusClass,
+          headlineTitle: '45-DAY WINDOW OPENS',
+          headlineValue: windowStartStr,
+          targetClockLabel: '45-DAYS RENEWAL WINDOW',
+          targetClockValue: windowStr,
+          breakdownGrid: [
+            { label: 'AGE', value: `${age} Years` },
+            { label: 'VALIDITY', value: `${validityMonths} Months` },
+            { label: 'CREW LIMITATION', value: isOML ? 'Multi-Pilot Only (OML)' : 'Unrestricted' }
           ],
           auditNotes: ['Grounded in CAAM CAD 1 PEL Section 1.2.5.2 & OM-A 5.1.4.4.']
         };
@@ -930,18 +1068,20 @@ export function normalizeOutput(toolType, rawResult) {
       }
 
       const windowStr = `${dameStartStr} to ${expiry}`;
-      const isOML = age >= 60 || (rawResult && rawResult.restrictions && rawResult.restrictions.length > 0);
 
       let statusTheme = 'emerald';
       let statusBadge = 'VALID / CLEARED';
       let statusClass = 'bg-emerald-600';
-      if (!isPreserved) {
+      if (!hasPriorExpiry) {
+        statusTheme = 'emerald';
+        statusBadge = 'INITIAL ISSUE / CLEARED';
+        statusClass = 'bg-emerald-600';
+      } else if (!isPreserved) {
         statusTheme = 'amber';
         statusBadge = 'EXPIRY RESET';
         statusClass = 'bg-amber-600';
       }
 
-      const calcNotes = (rawResult && rawResult.notes && Array.isArray(rawResult.notes)) ? rawResult.notes : [];
       return {
         calculationNotes: calcNotes,
         statusTheme,
