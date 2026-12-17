@@ -1,10 +1,10 @@
-// ./js/views/history.js (1712_R104) - CertiFly Scan History View & Controller Engine
+// ./js/views/history.js (1712_R106) - CertiFly Scan History View & Controller Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
 import { getLastScannedUrl } from './results.js';
 import { showToast, setTopBanner, showConfirmDialog, showAlertModal } from '../notifications.js';
-import { getScanHistory, saveToHistory, clearHistory, getHistoryLimit, setHistoryLimit, getThresholdDays, getFreshnessLimit, exportHistoryRecords, readAndValidateHistoryFile,  previewHistoryImport, importHistoryRecords } from '../storage.js';
+import { getScanHistory, saveToHistory, clearHistory, getHistoryLimit, setHistoryLimit, getThresholdDays, getFreshnessLimit, exportHistoryRecords, readAndValidateHistoryFile, previewHistoryImport, importHistoryRecords } from '../storage.js';
 import { showView, updateHistoryLimitPills } from '../ui.js';
 
 export function updateHistoryCounts(allHistory) {
@@ -56,7 +56,6 @@ export function updateHistoryPillUI(targetFilter) {
 }
 
 let currentHistoryFilter = "ALL";
-
 export let activeSwipedCardId = null;
 let swipeAutoDismissTimer = null;
 
@@ -169,10 +168,57 @@ function showHistoryChoiceModal({ title, subtitle, options = [] }) {
   });
 }
 
+async function promptAndExportHistory(recordIds = null) {
+  const isAll = recordIds === null;
+  const totalCount = isAll ? (getScanHistory() || []).length : recordIds.length;
+  if (totalCount === 0) {
+    if (typeof showProfileToast === "function") showProfileToast("No scan history records to export");
+    else showToast("No scan history records to export", "warning");
+    return;
+  }
+
+  const format = await showHistoryChoiceModal({
+    title: isAll ? "Export All Scan History" : "Export Scan History",
+    subtitle: isAll
+      ? `Choose a format for all ${totalCount} stored crew record(s).`
+      : `Choose a format for ${totalCount} selected crew record(s).`,
+    options: [
+      {
+        value: "cfh",
+        label: "CertiFly History (.cfh)",
+        description: "Full offline details & pins (re-importable on any device).",
+        primary: true
+      },
+      {
+        value: "csv",
+        label: "Spreadsheet (.csv)",
+        description: "Summary table for Excel, Apple Numbers, or sharing.",
+        primary: false
+      }
+    ]
+  });
+
+  if (!format) return;
+
+  try {
+    const res = await exportHistoryRecords(recordIds, format);
+    if (res && !res.cancelled) {
+      showToast(`Exported ${res.count} record(s) to ${res.filename}`, "success", 3000);
+    }
+  } catch (err) {
+    await showAlertModal({
+      title: "Export Failed",
+      message: err && err.message ? err.message : "Could not export scan history records.",
+      type: "danger"
+    });
+  }
+}
+
 export function initHistoryManageModeControls() {
   const manageBtn = document.getElementById("btn-history-manage");
   const bulkBar = document.getElementById("history-bulk-action-bar");
   const selectAllBtn = document.getElementById("btn-bulk-select-all");
+  const exportAllBtn = document.getElementById("btn-bulk-export-all");
   const exportBtn = document.getElementById("btn-bulk-export");
   const bookmarkBtn = document.getElementById("btn-bulk-bookmark");
   const deleteBtn = document.getElementById("btn-bulk-delete");
@@ -287,41 +333,14 @@ export function initHistoryManageModeControls() {
         else showToast("No crew cards selected", "warning");
         return;
       }
+      await promptAndExportHistory(Array.from(selectedRecordIds));
+    });
+  }
 
-      const targetIds = Array.from(selectedRecordIds);
-      const format = await showHistoryChoiceModal({
-        title: "Export Scan History",
-        subtitle: `Choose a format for ${targetIds.length} selected crew record(s).`,
-        options: [
-          {
-            value: "cfh",
-            label: "CertiFly History (.cfh)",
-            description: "Full offline details & pins (re-importable on any device).",
-            primary: true
-          },
-          {
-            value: "csv",
-            label: "Spreadsheet (.csv)",
-            description: "Summary table for Excel, Apple Numbers, or sharing.",
-            primary: false
-          }
-        ]
-      });
-
-      if (!format) return;
-
-      try {
-        const res = await exportHistoryRecords(targetIds, format);
-        if (res && !res.cancelled) {
-          showToast(`Exported ${res.count} record(s) to ${res.filename}`, "success", 3000);
-        }
-      } catch (err) {
-        await showAlertModal({
-          title: "Export Failed",
-          message: err && err.message ? err.message : "Could not export selected history records.",
-          type: "danger"
-        });
-      }
+  if (exportAllBtn && !exportAllBtn.dataset.bound) {
+    exportAllBtn.dataset.bound = "true";
+    exportAllBtn.addEventListener("click", async () => {
+      await promptAndExportHistory(null);
     });
   }
 
@@ -447,7 +466,6 @@ export function setupHistorySwipeListeners() {
     const handleStart = (e) => {
       if (isManageModeActive) return;
       if (e.target.closest("button")) return;
-
       const card = e.target.closest("[data-card-id]");
       if (!card) return;
 
@@ -475,7 +493,6 @@ export function setupHistorySwipeListeners() {
       if (!targetCard) return;
       const clientX = getClientX(e);
       const clientY = getClientY(e);
-
       const diffX = clientX - startX;
       const diffY = clientY - startY;
 
@@ -486,13 +503,8 @@ export function setupHistorySwipeListeners() {
 
         const currentTransformStr = targetCard.style.transform || "";
         let baseOffset = 0;
-
         if (currentTransformStr.includes("translateX(80px)")) baseOffset = 80;
         else if (currentTransformStr.includes("translateX(-80px)")) baseOffset = -80;
-
-        let translateVal = baseOffset + diffX;
-        if (translateVal > 90) translateVal = 90;
-        if (translateVal < -90) translateVal = -90;
 
         let newTranslate = baseOffset + diffX;
         newTranslate = Math.max(-90, Math.min(90, newTranslate));
@@ -507,7 +519,6 @@ export function setupHistorySwipeListeners() {
       if (isSwiping) {
         const currentTransformStr = targetCard.style.transform || "";
         let baseOffset = 0;
-
         if (currentTransformStr.includes("translateX(80px)")) baseOffset = 80;
         else if (currentTransformStr.includes("translateX(-80px)")) baseOffset = -80;
 
@@ -600,7 +611,6 @@ window.toggleSingleBookmark = function(recordId) {
 window.deleteSingleRecord = function(recordId) {
   if (!recordId) return;
   activeSwipedCardId = null;
-
   if (selectedRecordIds && selectedRecordIds.has(String(recordId))) {
     selectedRecordIds.delete(String(recordId));
   }
@@ -627,14 +637,14 @@ window.deleteSingleRecord = function(recordId) {
 
 export function customRenderHistoryList() {
   activeSwipedCardId = null;
+
   const historyContainer = document.getElementById("history-list");
   const recentContainer = document.getElementById("recent-pilots-list");
   const targets = [historyContainer, recentContainer].filter(Boolean);
-
   const countBadge = document.getElementById("history-count-badge");
   const retentionTag = document.getElementById("history-retention-tag");
-  const limit = (typeof getHistoryLimit === "function") ? getHistoryLimit() : 10;
 
+  const limit = (typeof getHistoryLimit === "function") ? getHistoryLimit() : 10;
   if (retentionTag) {
     retentionTag.innerText = `${limit} Scans`;
     retentionTag.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-blue-400 text-xs font-bold transition-all cursor-pointer shadow-2xs active:scale-95";
@@ -653,12 +663,11 @@ export function customRenderHistoryList() {
 
   const clockIcon = document.getElementById("history-clock-icon");
   const searchInput = document.getElementById("history-search-input");
-
   if (targets.length === 0) return;
 
   setupHistorySwipeListeners();
-  let allHistory = getScanHistory() || [];
 
+  let allHistory = getScanHistory() || [];
   updateHistoryCounts(allHistory);
 
   const validIdsSet = new Set(allHistory.map(item => String(item.id)));
@@ -674,7 +683,6 @@ export function customRenderHistoryList() {
   }
 
   const searchQuery = searchInput ? searchInput.value.trim().toLowerCase() : "";
-
   if (prevSearchQueryState !== "" && searchQuery === "") {
     currentHistoryFilter = "ALL";
   }
@@ -699,7 +707,6 @@ export function customRenderHistoryList() {
     if (matchingItems.length > 0) {
       const uniqueStatuses = new Set(matchingItems.map(m => m ? m.overallStatus : null));
       uniqueStatuses.delete(null);
-
       if (uniqueStatuses.size === 1) {
         const singleStatus = Array.from(uniqueStatuses)[0];
         if (singleStatus === "VALID") currentHistoryFilter = "VALID";
@@ -710,6 +717,7 @@ export function customRenderHistoryList() {
         currentHistoryFilter = "ALL";
       }
     }
+
     updateHistoryPillUI(currentHistoryFilter);
     scanHistory = matchingItems;
   } else {
@@ -764,7 +772,6 @@ export function customRenderHistoryList() {
 
     let badgeStyle = "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300";
     let statusLabel = "Valid";
-
     if (item.overallStatus === "EXPIRED") {
       statusLabel = "Expired";
       badgeStyle = "bg-rose-100 text-rose-800 dark:bg-rose-950/80 dark:text-rose-300";
@@ -780,53 +787,53 @@ export function customRenderHistoryList() {
     const isSelected = selectedRecordIds.has(safeId);
 
     const checkboxHtml = isManageModeActive ? `
-<div class="shrink-0 pl-1 pr-2 flex items-center justify-center">
-  <div class="w-4 h-4 rounded-md border ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800'} flex items-center justify-center transition-all">
-    ${isSelected ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
-  </div>
-</div>
-` : '';
+      <div class="shrink-0 pl-1 pr-2 flex items-center justify-center">
+        <div class="w-4 h-4 rounded-md border ${isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800'} flex items-center justify-center transition-all">
+          ${isSelected ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 12.75l6 6 9-13.5"/></svg>' : ''}
+        </div>
+      </div>
+    ` : '';
 
     const cardBgStyle = (isManageModeActive && isSelected) ? "bg-blue-50 dark:bg-slate-800" : "bg-white dark:bg-slate-900";
 
     return `
-<div class="relative overflow-hidden border-b border-slate-100 dark:border-slate-800/80 last:border-b-0">
-  <div class="absolute inset-y-0 left-0 flex items-center justify-start pl-4 bg-orange-200 dark:bg-orange-950/60 w-1/2 z-0">
-    <button onclick="event.stopPropagation(); toggleSingleBookmark('${safeId}')" class="p-1.5 rounded-lg text-orange-600 dark:text-orange-400 hover:bg-orange-300/50 transition-all" title="Bookmark">
-      <svg class="w-5 h-5 text-orange-400 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
-    </button>
-  </div>
-  <div class="absolute inset-y-0 right-0 flex items-center justify-end pr-4 bg-red-200 dark:bg-red-950/60 w-1/2 z-0">
-    <button onclick="event.stopPropagation(); deleteSingleRecord('${safeId}')" class="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-300/50 transition-all" title="Delete">
-      <svg class="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-    </button>
-  </div>
-  <div id="card-inner-${safeId}" data-card-id="${safeId}" onclick="handleCardClick(event, '${safeId}')" class="relative z-10 ${cardBgStyle} py-2.5 px-2 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">
-    <div class="flex items-center justify-between w-full active:scale-[0.985] transition-transform duration-100 ease-out">
-      <div class="flex items-center gap-2 overflow-hidden flex-1 pr-2">
-        ${checkboxHtml}
-        <div class="flex flex-col text-left overflow-hidden flex-1">
-          <div class="flex items-center gap-1">
-            <span class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">${nameUpper}</span>
-            ${pinBadge}
+      <div class="relative overflow-hidden border-b border-slate-100 dark:border-slate-800/80 last:border-b-0">
+        <div class="absolute inset-y-0 left-0 flex items-center justify-start pl-4 bg-orange-200 dark:bg-orange-950/60 w-1/2 z-0">
+          <button onclick="event.stopPropagation(); toggleSingleBookmark('${safeId}')" class="p-1.5 rounded-lg text-orange-600 dark:text-orange-400 hover:bg-orange-300/50 transition-all" title="Bookmark">
+            <svg class="w-5 h-5 text-orange-400 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+          </button>
+        </div>
+        <div class="absolute inset-y-0 right-0 flex items-center justify-end pr-4 bg-red-200 dark:bg-red-950/60 w-1/2 z-0">
+          <button onclick="event.stopPropagation(); deleteSingleRecord('${safeId}')" class="p-1.5 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-300/50 transition-all" title="Delete">
+            <svg class="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+        </div>
+        <div id="card-inner-${safeId}" data-card-id="${safeId}" onclick="handleCardClick(event, '${safeId}')" class="relative z-10 ${cardBgStyle} py-2.5 px-2 cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">
+          <div class="flex items-center justify-between w-full active:scale-[0.985] transition-transform duration-100 ease-out">
+            <div class="flex items-center gap-2 overflow-hidden flex-1 pr-2">
+              ${checkboxHtml}
+              <div class="flex flex-col text-left overflow-hidden flex-1">
+                <div class="flex items-center gap-1">
+                  <span class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">${nameUpper}</span>
+                  ${pinBadge}
+                </div>
+                <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 tracking-tight truncate">
+                  ${licType} - ${licNo}
+                </span>
+                <span class="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5 font-medium">
+                  Checked: ${timestampStr}
+                </span>
+              </div>
+            </div>
+            <div class="shrink-0">
+              <span class="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${badgeStyle}">
+                ${statusLabel}
+              </span>
+            </div>
           </div>
-          <span class="text-[10px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 tracking-tight truncate">
-            ${licType} - ${licNo}
-          </span>
-          <span class="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5 font-medium">
-            Checked: ${timestampStr}
-          </span>
         </div>
       </div>
-      <div class="shrink-0">
-        <span class="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${badgeStyle}">
-          ${statusLabel}
-        </span>
-      </div>
-    </div>
-  </div>
-</div>
-`;
+    `;
   }).join('');
 
   targets.forEach(t => { if (t) t.innerHTML = cardsHtml; });
@@ -869,10 +876,11 @@ export function setupPinCardButton(caamResults) {
 
   const currentScannedUrl = (typeof getLastScannedUrl === "function" ? getLastScannedUrl() : "") || (typeof window !== "undefined" && window.getLastScannedUrl ? window.getLastScannedUrl() : "");
   const licNo = (caamResults.pilotDetails && caamResults.pilotDetails.licenseNo) || "";
+
   let scanHistory = getScanHistory() || [];
   const matchIndex = scanHistory.findIndex(item => item && (String(item.id) === String(licNo) || (currentScannedUrl && item.url === currentScannedUrl)));
-  let isPinned = false;
 
+  let isPinned = false;
   if (matchIndex !== -1) {
     isPinned = Boolean(scanHistory[matchIndex].isPinned || scanHistory[matchIndex].pinned);
   }
@@ -881,19 +889,19 @@ export function setupPinCardButton(caamResults) {
     if (isPinned) {
       pinBtn.className = "py-2 px-3 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-1.5 bg-orange-100 dark:bg-orange-950/80 text-orange-600 dark:text-orange-400 border border-orange-200 dark:border-orange-800/60 shadow-xs cursor-pointer";
       pinBtn.innerHTML = `
-<svg class="w-4 h-4 text-orange-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-  <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
-</svg>
-<span>Unbookmark</span>
-`;
+        <svg class="w-4 h-4 text-orange-500 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+        </svg>
+        <span>Unbookmark</span>
+      `;
     } else {
       pinBtn.className = "py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 cursor-pointer";
       pinBtn.innerHTML = `
-<svg class="w-4 h-4 text-orange-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-  <path stroke-linecap="round" stroke-linejoin="round" d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
-</svg>
-<span>Bookmark</span>
-`;
+        <svg class="w-4 h-4 text-orange-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/>
+        </svg>
+        <span>Bookmark</span>
+      `;
     }
   };
 
@@ -902,6 +910,7 @@ export function setupPinCardButton(caamResults) {
   pinBtn.onclick = (e) => {
     e.preventDefault();
     e.stopPropagation();
+
     isPinned = !isPinned;
 
     if (matchIndex !== -1) {
@@ -939,26 +948,23 @@ let prevSearchQueryState = "";
 
 export function initHistorySearchAndFilters() {
   const searchInput = document.getElementById("history-search-input");
-
   if (searchInput) {
     const parent = searchInput.parentNode;
-
     if (parent && !document.getElementById("history-search-clear-btn")) {
       const pos = window.getComputedStyle ? window.getComputedStyle(parent).position : parent.style.position;
       if (!pos || pos === 'static') {
         parent.style.position = 'relative';
       }
-
       const clearBtn = document.createElement("button");
       clearBtn.id = "history-search-clear-btn";
       clearBtn.type = "button";
       clearBtn.className = "absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors hidden cursor-pointer z-10";
       clearBtn.setAttribute("aria-label", "Clear search");
       clearBtn.innerHTML = `
-<svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-  <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
-</svg>
-`;
+        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      `;
       searchInput.classList.add("pr-9");
 
       clearBtn.onclick = (e) => {
@@ -971,7 +977,6 @@ export function initHistorySearchAndFilters() {
         searchInput.focus();
         customRenderHistoryList();
       };
-
       parent.appendChild(clearBtn);
     }
 
@@ -1023,8 +1028,6 @@ export function initHistorySearchAndFilters() {
 let resultScrollObserver = null;
 let isBannerDismissed = false;
 
-
-
 export function toggleHistoryLimitQuickPicker(anchorEl) {
   if (!anchorEl) return;
   let picker = document.getElementById("history-limit-quick-picker");
@@ -1075,13 +1078,10 @@ export function toggleHistoryLimitQuickPicker(anchorEl) {
       document.removeEventListener("click", closeOnOutsideClick);
     }
   };
-
   setTimeout(() => {
     document.addEventListener("click", closeOnOutsideClick);
   }, 10);
 }
-
-
 
 // Global Window Bindings
 if (typeof window !== 'undefined') {
