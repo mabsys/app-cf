@@ -1,4 +1,4 @@
-// js/storage.js (1712_R386) - CertiFly Storage Engine (LocalStorage & IndexedDB)
+// js/storage.js (1712_R387) - CertiFly Storage Engine (LocalStorage & IndexedDB)
 
 const DB_NAME = 'CertiFlyDB';
 const DB_VERSION = 1;
@@ -1070,4 +1070,294 @@ export async function applyFullBackupPayload(payload) {
 
   requestPersistentStorage();
   return summarizeBackupPayload(validated);
+}
+
+// ==================================================================
+// SCAN HISTORY EXPORT (.cfh / .csv) & IMPORT (.cfh) ENGINE
+// ==================================================================
+
+export const CFH_SCHEMA_VERSION = 1;
+const CFH_MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+async function shareOrDownloadFile(blob, filename, shareTitle) {
+  if (typeof File !== 'undefined' && typeof navigator !== 'undefined' && typeof navigator.canShare === 'function' && typeof navigator.share === 'function') {
+    const file = new File([blob], filename, { type: blob.type || 'application/octet-stream' });
+    if (navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: shareTitle });
+        return { filename, shared: true };
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          return { filename, shared: false, cancelled: true };
+        }
+      }
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  return { filename, shared: false };
+}
+
+function escapeCsvCell(value) {
+  let str = value === null || value === undefined ? '' : String(value);
+  if (/^[=+\-@]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+export function buildHistoryExportRecords(recordIds = null) {
+  const all = Array.isArray(scanHistory) ? scanHistory.filter(Boolean) : [];
+  if (!Array.isArray(recordIds) || recordIds.length === 0) {
+    return all;
+  }
+  const idSet = new Set(recordIds.map(id => String(id)));
+  return all.filter(item => idSet.has(String(item.id)));
+}
+
+export function createHistoryCfhEnvelope(records = []) {
+  return {
+    app: 'CertiFly',
+    format: 'cfh',
+    schemaVersion: CFH_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    recordCount: records.length,
+    records: records.map(item => ({
+      ...item,
+      isPinned: Boolean(item.isPinned || item.pinned),
+      pinned: Boolean(item.isPinned || item.pinned)
+    }))
+  };
+}
+
+export function createHistoryCsvContent(records = []) {
+  const headers = ['Name', 'Licence Type', 'Licence No', 'Overall Status', 'Checked', 'Pinned', 'CAAM URL'];
+  const rows = [headers.map(escapeCsvCell).join(',')];
+
+  for (const item of records) {
+    const isPinned = Boolean(item.isPinned || item.pinned);
+    rows.push([
+      item.name || 'External Crew Member',
+      item.licenseType || 'ATPL(A)',
+      item.licenseNo || '-',
+      item.overallStatus || 'VALID',
+      item.timestamp || '',
+      isPinned ? 'Yes' : 'No',
+      item.url || ''
+    ].map(escapeCsvCell).join(','));
+  }
+
+  return '\uFEFF' + rows.join('\r\n');
+}
+
+export async function exportHistoryRecords(recordIds = null, format = 'cfh') {
+  const records = buildHistoryExportRecords(recordIds);
+  if (records.length === 0) {
+    throw new Error('No scan history records available to export.');
+  }
+
+  const dateTag = getLocalBackupDateTag();
+  if (format === 'csv') {
+    const csvText = createHistoryCsvContent(records);
+    const filename = `cfhistory-${dateTag}.csv`;
+    const blob = new Blob([csvText], { type: 'text/csv;charset=utf-8' });
+    const res = await shareOrDownloadFile(blob, filename, 'CertiFly Scan History (CSV)');
+    return { ...res, count: records.length, format: 'csv' };
+  }
+
+  const envelope = createHistoryCfhEnvelope(records);
+  const jsonText = JSON.stringify(envelope, null, 2);
+  const filename = `cfhistory-${dateTag}.cfh`;
+  const blob = new Blob([jsonText], { type: 'application/octet-stream' });
+  const res = await shareOrDownloadFile(blob, filename, 'CertiFly Scan History (.cfh)');
+  return { ...res, count: records.length, format: 'cfh' };
+}
+
+export function validateCfhEnvelopeSchema(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('Corrupted history file format.');
+  }
+  if (data.app === 'CertiFly' && data.format === 'cfb') {
+    throw new Error('This is a full backup (.cfb) file. Please use Menu > Data & Storage > Restore .cfb.');
+  }
+  if (data.app !== 'CertiFly' || data.format !== 'cfh') {
+    throw new Error('This file is not a CertiFly (.cfh) scan history file.');
+  }
+  if (typeof data.schemaVersion !== 'number' || data.schemaVersion < 1 || data.schemaVersion > CFH_SCHEMA_VERSION) {
+    throw new Error('History file version is unsupported. Please update CertiFly.');
+  }
+  if (!Array.isArray(data.records)) {
+    throw new Error('History file is missing its records list.');
+  }
+
+  const validRecords = [];
+  for (const item of data.records) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    if (!item.id && !item.url && !item.name) continue;
+    const isPinned = Boolean(item.isPinned || item.pinned);
+    validRecords.push({
+      id: String(item.id || (item.url ? item.url.trim() : Date.now() + '-' + validRecords.length)),
+      name: String(item.name || 'External Crew Member'),
+      licenseType: String(item.licenseType || 'ATPL(A)'),
+      licenseNo: String(item.licenseNo || '-'),
+      overallStatus: String(item.overallStatus || 'VALID'),
+      url: typeof item.url === 'string' ? item.url : '',
+      resultsData: (item.resultsData && typeof item.resultsData === 'object') ? item.resultsData : null,
+      timestamp: String(item.timestamp || ''),
+      isPinned,
+      pinned: isPinned
+    });
+  }
+
+  if (validRecords.length === 0) {
+    throw new Error('No valid crew scan records were found in this file.');
+  }
+
+  return {
+    app: 'CertiFly',
+    format: 'cfh',
+    schemaVersion: data.schemaVersion,
+    exportedAt: data.exportedAt || null,
+    records: validRecords
+  };
+}
+
+export async function readAndValidateHistoryFile(file) {
+  if (!file) {
+    throw new Error('No history file selected.');
+  }
+  if (file.size === 0 || file.size > CFH_MAX_FILE_BYTES) {
+    throw new Error('Invalid history file size.');
+  }
+
+  let rawText;
+  try {
+    rawText = await file.text();
+  } catch (e) {
+    throw new Error('Unable to read the selected file.');
+  }
+
+  let parsed;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch (e) {
+    throw new Error('This file is not a valid CertiFly (.cfh) history file.');
+  }
+
+  return validateCfhEnvelopeSchema(parsed);
+}
+
+export function previewHistoryImport(incomingRecords = []) {
+  const limit = getHistoryLimit();
+  const simulated = Array.isArray(scanHistory)
+    ? scanHistory.filter(Boolean).map(item => ({ ...item }))
+    : [];
+
+  let newCount = 0;
+  let updatedCount = 0;
+
+  for (const inc of incomingRecords) {
+    if (!inc) continue;
+    const matchIdx = simulated.findIndex(item =>
+      item && (String(item.id) === String(inc.id) || (inc.url && item.url === inc.url))
+    );
+    const incPinned = Boolean(inc.isPinned || inc.pinned);
+
+    if (matchIdx !== -1) {
+      updatedCount++;
+      const existingPinned = Boolean(simulated[matchIdx].isPinned || simulated[matchIdx].pinned);
+      const mergedPinned = existingPinned || incPinned;
+      simulated[matchIdx] = {
+        ...simulated[matchIdx],
+        ...inc,
+        isPinned: mergedPinned,
+        pinned: mergedPinned
+      };
+    } else {
+      newCount++;
+      simulated.unshift({
+        ...inc,
+        isPinned: incPinned,
+        pinned: incPinned
+      });
+    }
+  }
+
+  const pinnedCount = simulated.filter(item => Boolean(item.isPinned || item.pinned)).length;
+  const unpinnedCount = simulated.length - pinnedCount;
+  const allowedUnpinned = Math.max(0, limit - pinnedCount);
+  const wouldTrimCount = Math.max(0, unpinnedCount - allowedUnpinned);
+
+  return {
+    totalIncoming: incomingRecords.length,
+    newCount,
+    updatedCount,
+    limit,
+    totalAfterMerge: simulated.length,
+    wouldTrimCount
+  };
+}
+
+export function importHistoryRecords(incomingRecords = [], { pinImported = false } = {}) {
+  if (!Array.isArray(incomingRecords) || incomingRecords.length === 0) {
+    return { added: 0, updated: 0, trimmed: 0, totalAfter: scanHistory.length };
+  }
+
+  let added = 0;
+  let updated = 0;
+  const nextList = Array.isArray(scanHistory) ? scanHistory.filter(Boolean).map(item => ({ ...item })) : [];
+
+  for (const inc of incomingRecords) {
+    if (!inc) continue;
+    const matchIdx = nextList.findIndex(item =>
+      item && (String(item.id) === String(inc.id) || (inc.url && item.url === inc.url))
+    );
+    const incPinned = pinImported ? true : Boolean(inc.isPinned || inc.pinned);
+
+    if (matchIdx !== -1) {
+      updated++;
+      const existingPinned = Boolean(nextList[matchIdx].isPinned || nextList[matchIdx].pinned);
+      const mergedPinned = existingPinned || incPinned;
+      const updatedRec = {
+        ...nextList[matchIdx],
+        ...inc,
+        isPinned: mergedPinned,
+        pinned: mergedPinned
+      };
+      nextList.splice(matchIdx, 1);
+      nextList.unshift(updatedRec);
+    } else {
+      added++;
+      nextList.unshift({
+        ...inc,
+        isPinned: incPinned,
+        pinned: incPinned
+      });
+    }
+  }
+
+  const beforeTrimCount = nextList.length;
+  scanHistory = nextList;
+  enforceHistoryLimit();
+  const trimmed = Math.max(0, beforeTrimCount - scanHistory.length);
+
+  try {
+    localStorage.setItem('scan_history', JSON.stringify(scanHistory));
+  } catch (e) {
+    console.error('Failed to persist imported scan_history:', e);
+  }
+
+  renderHistoryList();
+  return { added, updated, trimmed, totalAfter: scanHistory.length };
 }
