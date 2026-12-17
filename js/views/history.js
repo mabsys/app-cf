@@ -1,4 +1,4 @@
-// ./js/views/history.js (1712_R106) - CertiFly Scan History View & Controller Engine
+// ./js/views/history.js (1712_R107) - CertiFly Scan History View & Controller Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -206,11 +206,11 @@ async function promptAndExportHistory(recordIds = null) {
       showToast(`Exported ${res.count} record(s) to ${res.filename}`, "success", 3000);
     }
   } catch (err) {
-    await showAlertModal({
-      title: "Export Failed",
-      message: err && err.message ? err.message : "Could not export scan history records.",
-      type: "danger"
-    });
+    await showAlertModal(
+      "Export Failed",
+      err && err.message ? err.message : "Could not export scan history records.",
+      "danger"
+    );
   }
 }
 
@@ -277,11 +277,11 @@ export function initHistoryManageModeControls() {
         const summary = parts.length > 0 ? parts.join(", ") : `${parsed.records.length} processed`;
         showToast(`History imported (${summary})`, "success", 3200);
       } catch (err) {
-        await showAlertModal({
-          title: "Import Failed",
-          message: err && err.message ? err.message : "Could not import scan history file.",
-          type: "danger"
-        });
+        await showAlertModal(
+          "Import Failed",
+          err && err.message ? err.message : "Could not import scan history file.",
+          "danger"
+        );
       }
     });
   }
