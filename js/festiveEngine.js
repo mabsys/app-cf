@@ -334,7 +334,7 @@ export function mountFestiveOverlay(overrideDateStr = null) {
   // Option 1: 44x44px -z-10 backdrop tucked at -top-2.5 -right-5 behind "y"
   const sticker = document.createElement('div');
   sticker.id = 'hero-festive-sticker';
-  sticker.className = 'absolute -top-2.5 -right-5 -z-10 w-11 h-11 opacity-85 pointer-events-none select-none overflow-visible transition-opacity duration-200';
+  sticker.className = 'absolute -top-2.5 -right-[20px] -z-10 w-11 h-11 opacity-100 pointer-events-none select-none overflow-visible transition-opacity duration-200';
   sticker.innerHTML = renderStickerAsset(activeEvent);
   anchor.appendChild(sticker);
 }
