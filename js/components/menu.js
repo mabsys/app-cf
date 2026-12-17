@@ -1,4 +1,4 @@
-// ./js/components/menu.js (1111_R449) - CertiFly Slide-over Menu Navigation & Sub-pane Drawer Engine
+// ./js/components/menu.js (1712_R458) - CertiFly Slide-over Menu Navigation & Sub-pane Drawer Engine
 
 export const menuHTML = `
 <!-- DIMMED BACKDROP OVERLAY -->
@@ -325,6 +325,26 @@ export const menuHTML = `
           <p class="text-[9px] text-slate-400 pt-1">Set e-Attestation PDF recency limit for the Dashboard</p>
         </div>
 
+        <!-- Encrypted Full Backup & Restore (.cfb) -->
+        <div class="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-100 dark:border-slate-700/60 shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <label class="text-[10px] font-extrabold text-slate-400 uppercase block">Encrypted Full Backup (.cfb)</label>
+            <span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">AES-256</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="storage-export-cfb-btn" type="button" class="py-2.5 px-3 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.98] rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"></path></svg>
+              <span>Export .cfb</span>
+            </button>
+            <button id="storage-restore-cfb-btn" type="button" class="py-2.5 px-3 text-xs font-bold text-slate-800 dark:text-slate-100 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 active:scale-[0.98] rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"></path></svg>
+              <span>Restore .cfb</span>
+            </button>
+          </div>
+          <input type="file" id="storage-restore-cfb-input" accept=".cfb,.json,application/json,*/*" class="hidden">
+          <p class="text-[9px] text-slate-400 pt-2">Includes credentials, PDFs, history &amp; settings. Passphrase cannot be recovered if forgotten.</p>
+        </div>
+
         <!-- Data Action Buttons (Solid Colored) -->
         <div class="px-1 flex flex-col gap-2.5 pt-1 pb-3">
           <button id="storage-clear-history-btn" type="button" class="w-full p-3.5 text-xs font-bold text-white bg-slate-600 hover:bg-slate-700 active:scale-[0.98] rounded-xl transition-all shadow-xs flex items-center justify-center cursor-pointer">Clear Recent Scan History</button>
@@ -414,6 +434,45 @@ export const menuHTML = `
   <div class="text-center pb-2 shrink-0 flex flex-col items-center gap-1.5 select-none">
     <p class="text-[11px] font-medium text-slate-400">Tap screen to flap &amp; dodge storm clouds</p>
     <p class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 flex items-center justify-center gap-1">CertiFly™ was made with <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="#f51348" class="inline-block align-middle mx-0.5"><title fill="#f51348">heart-fill</title><path fill="#f51348" d="M16.696 3C14.652 3 12.887 4.197 12 5.943C11.113 4.197 9.348 3 7.304 3C4.374 3 2 5.457 2 8.481s1.817 5.796 4.165 8.073S12 21 12 21s3.374-2.133 5.835-4.446C20.46 14.088 22 11.514 22 8.481S19.626 3 16.696 3"/></svg> by Captain MSZ</p>
+  </div>
+</div>
+
+<!-- PASSPHRASE MODAL FOR ENCRYPTED .CFB BACKUP & RESTORE -->
+<div id="cfb-passphrase-modal" class="fixed inset-0 z-90 bg-black/60 backdrop-blur-xs hidden items-center justify-center p-4">
+  <div class="w-full max-w-sm bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl p-5 flex flex-col gap-3.5">
+    <div class="flex items-start justify-between gap-2">
+      <div>
+        <h4 id="cfb-modal-title" class="text-sm font-extrabold text-slate-800 dark:text-slate-100">Encrypt Backup</h4>
+        <p id="cfb-modal-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Enter a passphrase to protect your .cfb file.</p>
+      </div>
+      <button id="cfb-modal-close-btn" type="button" class="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg cursor-pointer">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <div class="flex flex-col gap-2.5">
+      <div>
+        <label for="cfb-passphrase-input" class="text-[10px] font-extrabold text-slate-400 uppercase block mb-1">Backup Passphrase</label>
+        <div class="relative">
+          <input type="password" id="cfb-passphrase-input" autocomplete="new-password" placeholder="Minimum 4 characters" class="w-full p-2.5 pr-12 rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500">
+          <button id="cfb-passphrase-toggle-btn" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-blue-600 dark:text-blue-400 cursor-pointer px-1">Show</button>
+        </div>
+      </div>
+
+      <div id="cfb-passphrase-confirm-wrap">
+        <label for="cfb-passphrase-confirm-input" class="text-[10px] font-extrabold text-slate-400 uppercase block mb-1">Confirm Passphrase</label>
+        <input type="password" id="cfb-passphrase-confirm-input" autocomplete="new-password" placeholder="Re-enter passphrase" class="w-full p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:border-blue-500">
+      </div>
+
+      <p id="cfb-modal-error" class="text-[11px] font-bold text-rose-600 dark:text-rose-400 hidden"></p>
+    </div>
+
+    <p class="text-[10px] text-slate-400 leading-snug">CertiFly has no backend server. A forgotten passphrase cannot be recovered.</p>
+
+    <div class="grid grid-cols-2 gap-2 pt-1">
+      <button id="cfb-modal-cancel-btn" type="button" class="py-2.5 px-3 text-xs font-bold rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-slate-700 cursor-pointer">Cancel</button>
+      <button id="cfb-modal-submit-btn" type="button" class="py-2.5 px-3 text-xs font-bold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-xs cursor-pointer">Continue</button>
+    </div>
   </div>
 </div>
 `;
