@@ -425,11 +425,11 @@ export function startAppTour(startIndex = 0) {
           popoverClass: 'certifly-driver-popover certifly-driver-step-2 shadow-xl rounded-xl border border-slate-200 dark:border-blue-500/40 bg-white dark:bg-slate-900 text-slate-900 dark:text-white',
           description: `
             <div class="space-y-3">
-              <div class="border-b border-slate-200 dark:border-slate-700/60 pb-3">
+              <div class="border-b border-slate-200 dark:border-slate-700/60 pb-2">
                 <h4 class="text-base font-extrabold text-blue-600 dark:text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
               </div>
-              <p class="text-[11px] text-slate-600 dark:text-slate-200 leading-relaxed">Have your <strong>licence QR/URL</strong> and <strong>e-Attestation PDF</strong> ready, then tap below to get started.</p>
-              <div class="py-3">
+              <p class="text-[11px] text-slate-600 dark:text-slate-200 leading-relaxed pb-1.5">Have your <strong>licence QR/URL</strong> and <strong>e-Attestation PDF</strong> ready, then tap below to get started.</p>
+              <div class="pb-3">
                 <button type="button" onclick="window.pauseTourForCredentials()" class="w-full py-2 px-2.5 rounded-lg text-xs font-black bg-emerald-600 hover:bg-emerald-500 text-white active:scale-95 transition-all cursor-pointer flex items-center justify-center gap-1.5">
                   <span>Set Up My Credentials</span>
                 </button>
