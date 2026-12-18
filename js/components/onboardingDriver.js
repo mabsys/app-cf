@@ -408,7 +408,7 @@ export function startAppTour(startIndex = 0) {
         element: null,
         popover: {
           description: makePopoverHeader(
-            `<span class="text-base text-orange-500 dark:text-orange-400">Welcome to CertiFly</span>`,
+            `<span class="text-base">Welcome to <span class="text-slate-600 dark:text-white italic">CertiFly</span></span>`,
             `Let's take a quick tour of this supplementary compliance suite.`
           ),
           side: 'center'
@@ -674,7 +674,7 @@ export function startAppTour(startIndex = 0) {
         element: null,
         popover: {
           description: makePopoverHeader(
-            `You're all set!`,
+            `<span class="text-base text-slate-600 dark:text-white">You're all set!</span>`,
             `Thank you for setting up CertiFly. <br>You can replay this tour anytime from the <strong>About</strong> menu.`
           ),
           side: 'center'
