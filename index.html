@@ -31,28 +31,13 @@
     <link rel="modulepreload" href="js/ui.js">
     <link rel="modulepreload" href="js/notifications.js">
     
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-            navigator.serviceWorker.register('sw.js')
-            .then((reg) => console.log('CertiFly Service Worker registered successfully:', reg.scope))
-            .catch((err) => console.error('Service Worker registration failed:', err));
-            });
-        }
-    </script> 
-    <!--<script src="https://cdn.tailwindcss.com"></script>
-    <script>tailwind.config = {darkMode: "class"};</script>-->
+    
+    
     <script src="js/vendor/qr-scanner.umd.min.js"></script>
     <script src="js/vendor/zxing-wasm.js"></script>
     <script src="js/vendor/qrcode.min.js"></script>
-    <!--<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>-->
     <script src="js/vendor/driver.js"></script>
     <script src="js/vendor/pdf.min.js"></script>
-    <script>
-        if (window.pdfjsLib) {
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/vendor/pdf.worker.min.js';
-        }
-    </script>
     
     <!-- Vercel Web Analytics -->
     <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
@@ -1997,22 +1982,8 @@
 
 
     <script src="js/vendor/anime.min.js"></script>
-    <script type="module" src="js/animations.js"></script>
-    <script type="module" src="js/festiveEngine.js"></script>
     <script type="module" src="main.js"></script>
 
-
-
-    <script>
-        if (/[?&]debug=1/.test(location.search)) {
-            var s = document.createElement('script');
-            s.src = 'https://cdn.jsdelivr.net/npm/eruda';
-            s.onload = function() {
-                eruda.init();
-            };
-            document.head.appendChild(s);
-        }
-    </script>
 
 
 
