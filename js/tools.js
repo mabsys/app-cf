@@ -1,4 +1,4 @@
-// ./js/tools.js (1712_R448) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
+// ./js/tools.js (1712_R449) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -222,11 +222,27 @@ export function executeAndFlipCard(toolType) {
 
   // Validate required inputs before flipping
   if (normType === 'medical') {
-    const examVal = document.getElementById('input-med-exam-date')?.value;
-    const expVal = document.getElementById('input-med-current-expiry')?.value;
+    const examVal = document.getElementById('input-med-exam-date')?.value?.trim();
+    const expVal = document.getElementById('input-med-current-expiry')?.value?.trim();
     if (!examVal && !expVal) {
       openEfbDatePicker('input-med-exam-date', 'MEDICAL EXAM DATE');
       return;
+    }
+    if (examVal) {
+      let dobVal = document.getElementById('input-med-dob')?.value?.trim() || '';
+      if (!dobVal) {
+        try {
+          const pData = localStorage.getItem('certifly_profile_data');
+          if (pData) {
+            const parsed = JSON.parse(pData);
+            dobVal = String(parsed?.dob || parsed?.cachedCaamResults?.dob || parsed?.cachedCaamResults?.dateOfBirth || '').trim();
+          }
+        } catch (e) {}
+      }
+      if (!dobVal) {
+        openEfbDatePicker('input-med-dob', 'DATE OF BIRTH');
+        return;
+      }
     }
   } else if (normType === 'ppc') {
     const cVal = document.getElementById('input-ppc-conduct-date')?.value;
