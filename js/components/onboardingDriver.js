@@ -426,7 +426,7 @@ export function startAppTour(startIndex = 0) {
           description: `
             <div class="space-y-3">
               <div class="border-b border-slate-200 dark:border-slate-700/60 pb-2">
-                <h4 class="text-base font-extrabold text-blue-600 dark:text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
+                <h4 class="text-[13px] font-extrabold text-blue-600 dark:text-blue-400 tracking-wide">Step 1: Save Your Credentials</h4>
               </div>
               <p class="text-[11px] text-slate-600 dark:text-slate-200 leading-relaxed pb-1.5">Have your <strong>licence QR/URL</strong> and <strong>e-Attestation PDF</strong> ready, then tap below to get started.</p>
               <div class="pb-3">
