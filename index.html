@@ -992,65 +992,7 @@
                                 </div>
 
                                 <!-- BACK FACE: OUTPUT CARD (SLOTS 1-4) -->
-                                <div class="card-back absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-md select-none flex flex-col justify-start">
-                                    <div id="output-slot-1-hero-medical" class="p-4 bg-emerald-500 text-white transition-colors duration-300 rounded-t-2xl">
-                                        <div class="flex items-center justify-between pb-1 shrink-0">
-                                            <span id="output-hero-title-medical" class="text-[12px] font-extrabold uppercase tracking-wide text-white/80 mt-2 block">NEW MEDICAL EXPIRY</span>
-                                            <button type="button" class="text-xs font-semibold text-white hover:text-slate-200 transition-colors cursor-pointer" onclick="flipCardBackToInput('medical')">↺ Edit</button>
-                                        </div>
-                                        <p id="output-hero-subtitle-medical" class="text-2xl font-black text-white tracking-tight leading-none mt-1">31 OCT 2026</p>
-                                    </div>
-
-                                    <div id="output-slot-2-clock-medical" class="p-3.5 bg-emerald-100 dark:bg-emerald-900/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                                        <div>
-                                            <span id="output-clock-label-medical" class="block text-[10px] font-bold text-slate-500 dark:text-slate-100 uppercase tracking-wider">45-DAYS RENEWAL WINDOW</span>
-                                            <span id="output-clock-value-medical" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-500 font-sans">--:--</span>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-3-grid-medical" class="px-3.5 py-2 bg-white dark:bg-slate-900/50 grid grid-cols-1 gap-3">
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-1-medical" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">AGE AT EXAM</span>
-                                            <span id="grid-value-1-medical" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-2-medical" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">VALIDITY DURATION</span>
-                                            <span id="grid-value-2-medical" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 gap-2">
-                                            <span id="grid-label-3-medical" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">CREW LIMITATION</span>
-                                            <span id="grid-value-3-medical" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- IN-CARD AUDIT OVERLAY CONTAINER -->
-                                    <div id="audit-overlay-medical" class="absolute inset-0 z-30 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-3.5 flex flex-col justify-between hidden shadow-md border border-slate-200 dark:border-slate-700/60">
-                                        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2 shrink-0">
-                                            <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                </svg>
-                                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">CALCULATION AUDIT & NOTES</span>
-                                            </div>
-                                            <button type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 text-xs font-bold cursor-pointer" onclick="closeAuditOverlay('medical')">✕</button>
-                                        </div>
-                                        <div id="audit-overlay-content-medical" class="flex-1 my-2 overflow-y-auto space-y-2 no-scrollbar text-xs text-slate-700 dark:text-slate-300">
-                                        </div>
-                                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700/60 shrink-0 flex justify-end">
-                                            <button type="button" class="py-1 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer" onclick="closeAuditOverlay('medical')">Done</button>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-4-audit-medical" class="px-3.5 pb-3.5 pt-2 bg-white dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                                        <div class="flex items-start gap-1.5 flex-1 min-w-0">
-                                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0 mt-0.5">AUDIT:</span>
-                                            <p id="output-audit-text-medical" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug">Grounded in CAAM CAD 1 PEL Section 1.2.5.2 & OM-A 5.1.4.4.</p>
-                                        </div>
-                                        <button type="button" id="btn-audit-notes-trigger-medical" class="shrink-0 hidden inline-flex items-center gap-1 py-1 px-2.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-600 dark:text-blue-400 text-[10px] font-bold cursor-pointer transition-colors" onclick="openAuditOverlay('medical')"><svg class="w-3 h-3 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                            </svg><span>Notes</span></button>
-                                    </div>
-                                </div>
+                                
                             </div>
                         </div>
 
@@ -1094,65 +1036,7 @@
                                     </div>
                                 </div>
 
-                                <div class="card-back absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-md select-none flex flex-col justify-start">
-                                    <div id="output-slot-1-hero-ppc" class="p-4 bg-emerald-500 text-white transition-colors duration-300 rounded-t-2xl">
-                                        <div class="flex items-center justify-between pb-1 shrink-0">
-                                            <span id="output-hero-title-ppc" class="text-[12px] font-extrabold uppercase tracking-wide text-white/80 mt-2 block">NEW PPC / LPC EXPIRY</span>
-                                            <button type="button" class="text-xs font-semibold text-white hover:text-slate-200 transition-colors cursor-pointer" onclick="flipCardBackToInput('ppc')">↺ Edit</button>
-                                        </div>
-                                        <p id="output-hero-subtitle-ppc" class="text-2xl font-black text-white tracking-tight leading-none mt-1">31 JUL 2027</p>
-                                    </div>
-
-                                    <div id="output-slot-2-clock-ppc" class="p-3.5 bg-emerald-100 dark:bg-emerald-900/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                                        <div>
-                                            <span id="output-clock-label-ppc" class="block text-[10px] font-bold text-slate-500 dark:text-slate-100 uppercase tracking-wider">NEXT OPC WINDOW (4–8 MONTHS)</span>
-                                            <span id="output-clock-value-ppc" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-500 font-sans">--:--</span>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-3-grid-ppc" class="px-3.5 py-2 bg-white dark:bg-slate-900/50 grid grid-cols-1 gap-3">
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-1-ppc" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">REVALIDATION RULE</span>
-                                            <span id="grid-value-1-ppc" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-2-ppc" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">NEXT OPC TARGET</span>
-                                            <span id="grid-value-2-ppc" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 gap-2">
-                                            <span id="grid-label-3-ppc" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">OPERATING STATUS</span>
-                                            <span id="grid-value-3-ppc" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- IN-CARD AUDIT OVERLAY CONTAINER -->
-                                    <div id="audit-overlay-ppc" class="absolute inset-0 z-30 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-3.5 flex flex-col justify-between hidden shadow-md border border-slate-200 dark:border-slate-700/60">
-                                        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2 shrink-0">
-                                            <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                </svg>
-                                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">CALCULATION AUDIT & NOTES</span>
-                                            </div>
-                                            <button type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 text-xs font-bold cursor-pointer" onclick="closeAuditOverlay('ppc')">✕</button>
-                                        </div>
-                                        <div id="audit-overlay-content-ppc" class="flex-1 my-2 overflow-y-auto space-y-2 no-scrollbar text-xs text-slate-700 dark:text-slate-300">
-                                        </div>
-                                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700/60 shrink-0 flex justify-end">
-                                            <button type="button" class="py-1 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer" onclick="closeAuditOverlay('ppc')">Done</button>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-4-audit-ppc" class="px-3.5 pb-3.5 pt-2 bg-white dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                                        <div class="flex items-start gap-1.5 flex-1 min-w-0">
-                                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0 mt-0.5">AUDIT:</span>
-                                            <p id="output-audit-text-ppc" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug">Grounded in CAAM CAD 6.9.4.4, CAD 1 PEL 2.1.5.10 & OM-A 5.1.4.6.</p>
-                                        </div>
-                                        <button type="button" id="btn-audit-notes-trigger-ppc" class="shrink-0 hidden inline-flex items-center gap-1 py-1 px-2.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-600 dark:text-blue-400 text-[10px] font-bold cursor-pointer transition-colors" onclick="openAuditOverlay('ppc')"><svg class="w-3 h-3 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                            </svg><span>Notes</span></button>
-                                    </div>
-                                </div>
+                                
                             </div>
                         </div>
 
@@ -1204,65 +1088,7 @@
                                     </div>
                                 </div>
 
-                                <div class="card-back absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-md select-none flex flex-col justify-start">
-                                    <div id="output-slot-1-hero-recurrent" class="p-4 bg-emerald-500 text-white transition-colors duration-300 rounded-t-2xl">
-                                        <div class="flex items-center justify-between pb-1 shrink-0">
-                                            <span id="output-hero-title-recurrent" class="text-[12px] font-extrabold uppercase tracking-wide text-white/80 mt-2 block">RECURRENT EXPIRY DATE</span>
-                                            <button type="button" class="text-xs font-semibold text-white hover:text-slate-200 transition-colors cursor-pointer" onclick="flipCardBackToInput('recurrent')">↺ Edit</button>
-                                        </div>
-                                        <p id="output-hero-subtitle-recurrent" class="text-2xl font-black text-white tracking-tight leading-none mt-1">31 DEC 2026</p>
-                                    </div>
-
-                                    <div id="output-slot-2-clock-recurrent" class="p-3.5 bg-emerald-100 dark:bg-emerald-900/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                                        <div>
-                                            <span id="output-clock-label-recurrent" class="block text-[10px] font-bold text-slate-500 dark:text-slate-100 uppercase tracking-wider">Qualification Module:</span>
-                                            <span id="output-clock-value-recurrent" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-500 font-sans">LINE CHECK (LC)</span>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-3-grid-recurrent" class="px-3.5 py-2 bg-white dark:bg-slate-900/50 grid grid-cols-1 gap-3">
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-1-recurrent" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">COMPLETION DATE</span>
-                                            <span id="grid-value-1-recurrent" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-2-recurrent" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">MODULE CATEGORY</span>
-                                            <span id="grid-value-2-recurrent" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 gap-2">
-                                            <span id="grid-label-3-recurrent" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">RENEWAL RULE</span>
-                                            <span id="grid-value-3-recurrent" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- IN-CARD AUDIT OVERLAY CONTAINER -->
-                                    <div id="audit-overlay-recurrent" class="absolute inset-0 z-30 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-3.5 flex flex-col justify-between hidden shadow-md border border-slate-200 dark:border-slate-700/60">
-                                        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2 shrink-0">
-                                            <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                </svg>
-                                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">CALCULATION AUDIT & NOTES</span>
-                                            </div>
-                                            <button type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 text-xs font-bold cursor-pointer" onclick="closeAuditOverlay('recurrent')">✕</button>
-                                        </div>
-                                        <div id="audit-overlay-content-recurrent" class="flex-1 my-2 overflow-y-auto space-y-2 no-scrollbar text-xs text-slate-700 dark:text-slate-300">
-                                        </div>
-                                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700/60 shrink-0 flex justify-end">
-                                            <button type="button" class="py-1 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer" onclick="closeAuditOverlay('recurrent')">Done</button>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-4-audit-recurrent" class="px-3.5 pb-3.5 pt-2 bg-white dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                                        <div class="flex items-start gap-1.5 flex-1 min-w-0">
-                                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0 mt-0.5">AUDIT:</span>
-                                            <p id="output-audit-text-recurrent" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug">Grounded in CAAM CAD 6.9.4 & OM-D Chapter 2 Recurrent Standards.</p>
-                                        </div>
-                                        <button type="button" id="btn-audit-notes-trigger-recurrent" class="shrink-0 hidden inline-flex items-center gap-1 py-1 px-2.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-600 dark:text-blue-400 text-[10px] font-bold cursor-pointer transition-colors" onclick="openAuditOverlay('recurrent')"><svg class="w-3 h-3 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                            </svg><span>Notes</span></button>
-                                    </div>
-                                </div>
+                                
                             </div>
                         </div>
 
@@ -1349,65 +1175,7 @@
                                     </div>
                                 </div>
 
-                                <div class="card-back absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-md select-none flex flex-col justify-start">
-                                    <div id="output-slot-1-hero-recency" class="p-4 bg-emerald-500 text-white transition-colors duration-300 rounded-t-2xl">
-                                        <div class="flex items-center justify-between pb-1 shrink-0">
-                                            <span id="output-hero-title-recency" class="text-[12px] font-extrabold uppercase tracking-wide text-white/80 mt-2 block">LANDING RECENCY STATUS</span>
-                                            <button type="button" class="text-xs font-semibold text-white hover:text-slate-200 transition-colors cursor-pointer" onclick="flipCardBackToInput('recency')">↺ Edit</button>
-                                        </div>
-                                        <p id="output-hero-subtitle-recency" class="text-2xl font-black text-white tracking-tight leading-none mt-1">3 / 3 LANDINGS MET</p>
-                                    </div>
-
-                                    <div id="output-slot-2-clock-recency" class="p-3.5 bg-emerald-100 dark:bg-emerald-900/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                                        <div>
-                                            <span id="output-clock-label-recency" class="block text-[10px] font-bold text-slate-500 dark:text-slate-100 uppercase tracking-wider">Next Required Landing Cutoff (45d/90d)</span>
-                                            <span id="output-clock-value-recency" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-500 font-sans">90-Day Rolling Window</span>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-3-grid-recency" class="px-3.5 py-2 bg-white dark:bg-slate-900/50 grid grid-cols-1 gap-3">
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-1-recency" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">90-DAY LANDINGS</span>
-                                            <span id="grid-value-1-recency" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-2-recency" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">LAST PF LANDING</span>
-                                            <span id="grid-value-2-recency" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 gap-2">
-                                            <span id="grid-label-3-recency" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">VARIANT STATUS</span>
-                                            <span id="grid-value-3-recency" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- IN-CARD AUDIT OVERLAY CONTAINER -->
-                                    <div id="audit-overlay-recency" class="absolute inset-0 z-30 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-3.5 flex flex-col justify-between hidden shadow-md border border-slate-200 dark:border-slate-700/60">
-                                        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2 shrink-0">
-                                            <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                </svg>
-                                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">CALCULATION AUDIT & NOTES</span>
-                                            </div>
-                                            <button type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 text-xs font-bold cursor-pointer" onclick="closeAuditOverlay('recency')">✕</button>
-                                        </div>
-                                        <div id="audit-overlay-content-recency" class="flex-1 my-2 overflow-y-auto space-y-2 no-scrollbar text-xs text-slate-700 dark:text-slate-300">
-                                        </div>
-                                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700/60 shrink-0 flex justify-end">
-                                            <button type="button" class="py-1 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer" onclick="closeAuditOverlay('recency')">Done</button>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-4-audit-recency" class="px-3.5 pb-3.5 pt-2 bg-white dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                                        <div class="flex items-start gap-1.5 flex-1 min-w-0">
-                                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0 mt-0.5">AUDIT:</span>
-                                            <p id="output-audit-text-recency" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug">Grounded in CAAM CAD 6 Part 1 & OM-A 5.3.4.</p>
-                                        </div>
-                                        <button type="button" id="btn-audit-notes-trigger-recency" class="shrink-0 hidden inline-flex items-center gap-1 py-1 px-2.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-600 dark:text-blue-400 text-[10px] font-bold cursor-pointer transition-colors" onclick="openAuditOverlay('recency')"><svg class="w-3 h-3 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                            </svg><span>Notes</span></button>
-                                    </div>
-                                </div>
+                                
                             </div>
                         </div>
 
@@ -1514,65 +1282,7 @@
                                     </div>
                                 </div>
 
-                                <div class="card-back absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-md select-none flex flex-col justify-start">
-                                    <div id="output-slot-1-hero-standby" class="p-4 bg-emerald-500 text-white transition-colors duration-300 rounded-t-2xl">
-                                        <div class="flex items-center justify-between pb-1 shrink-0">
-                                            <span id="output-hero-title-standby" class="text-[12px] font-extrabold uppercase tracking-wide text-white/80 mt-2 block">NET PERMISSIBLE FDP</span>
-                                            <button type="button" class="text-xs font-semibold text-white hover:text-slate-200 transition-colors cursor-pointer" onclick="flipCardBackToInput('standby')">↺ Edit</button>
-                                        </div>
-                                        <p id="output-hero-subtitle-standby" class="text-2xl font-black text-white tracking-tight leading-none mt-1">13:00 HOURS</p>
-                                    </div>
-
-                                    <div id="output-slot-2-clock-standby" class="p-3.5 bg-emerald-100 dark:bg-emerald-900/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                                        <div>
-                                            <span id="output-clock-label-standby" class="block text-[10px] font-bold text-slate-500 dark:text-slate-100 uppercase tracking-wider">Latest On-Chocks Cutoff:</span>
-                                            <span id="output-clock-value-standby" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-500 font-sans">14:00 UTC</span>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-3-grid-standby" class="px-3.5 py-2 bg-white dark:bg-slate-900/50 grid grid-cols-1 gap-3">
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-1-standby" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">STANDBY DURATION</span>
-                                            <span id="grid-value-1-standby" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-2-standby" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">FDP DEDUCTION</span>
-                                            <span id="grid-value-2-standby" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 gap-2">
-                                            <span id="grid-label-3-standby" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">CASE RATIONALE</span>
-                                            <span id="grid-value-3-standby" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- IN-CARD AUDIT OVERLAY CONTAINER -->
-                                    <div id="audit-overlay-standby" class="absolute inset-0 z-30 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-3.5 flex flex-col justify-between hidden shadow-md border border-slate-200 dark:border-slate-700/60">
-                                        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2 shrink-0">
-                                            <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                </svg>
-                                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">CALCULATION AUDIT & NOTES</span>
-                                            </div>
-                                            <button type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 text-xs font-bold cursor-pointer" onclick="closeAuditOverlay('standby')">✕</button>
-                                        </div>
-                                        <div id="audit-overlay-content-standby" class="flex-1 my-2 overflow-y-auto space-y-2 no-scrollbar text-xs text-slate-700 dark:text-slate-300">
-                                        </div>
-                                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700/60 shrink-0 flex justify-end">
-                                            <button type="button" class="py-1 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer" onclick="closeAuditOverlay('standby')">Done</button>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-4-audit-standby" class="px-3.5 pb-3.5 pt-2 bg-white dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                                        <div class="flex items-start gap-1.5 flex-1 min-w-0">
-                                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0 mt-0.5">AUDIT:</span>
-                                            <p id="output-audit-text-standby" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug">Grounded in CAAM CAD 1901 Section 2.11 Standby FDP Adjustments.</p>
-                                        </div>
-                                        <button type="button" id="btn-audit-notes-trigger-standby" class="shrink-0 hidden inline-flex items-center gap-1 py-1 px-2.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-600 dark:text-blue-400 text-[10px] font-bold cursor-pointer transition-colors" onclick="openAuditOverlay('standby')"><svg class="w-3 h-3 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                            </svg><span>Notes</span></button>
-                                    </div>
-                                </div>
+                                
                             </div>
                         </div>
 
@@ -1648,65 +1358,7 @@
                                     </div>
                                 </div>
 
-                                <div class="card-back absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-md select-none flex flex-col justify-start">
-                                    <div id="output-slot-1-hero-maxfdp" class="p-4 bg-emerald-500 text-white transition-colors duration-300 rounded-t-2xl">
-                                        <div class="flex items-center justify-between pb-1 shrink-0">
-                                            <span id="output-hero-title-maxfdp" class="text-[12px] font-extrabold uppercase tracking-wide text-white/80 mt-2 block">MAX ALLOWABLE FDP</span>
-                                            <button type="button" class="text-xs font-semibold text-white hover:text-slate-200 transition-colors cursor-pointer" onclick="flipCardBackToInput('maxfdp')">↺ Edit</button>
-                                        </div>
-                                        <p id="output-hero-subtitle-maxfdp" class="text-2xl font-black text-white tracking-tight leading-none mt-1">13:00 HOURS</p>
-                                    </div>
-
-                                    <div id="output-slot-2-clock-maxfdp" class="p-3.5 bg-emerald-100 dark:bg-emerald-900/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                                        <div>
-                                            <span id="output-clock-label-maxfdp" class="block text-[10px] font-bold text-slate-500 dark:text-slate-100 uppercase tracking-wider">On-Chocks Cutoff Time:</span>
-                                            <span id="output-clock-value-maxfdp" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-500 font-sans">13:15 UTC</span>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-3-grid-maxfdp" class="px-3.5 py-2 bg-white dark:bg-slate-900/50 grid grid-cols-1 gap-3">
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-1-maxfdp" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">BASE ALLOWABLE FDP</span>
-                                            <span id="grid-value-1-maxfdp" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-2-maxfdp" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">EXTENSIONS CREDIT</span>
-                                            <span id="grid-value-2-maxfdp" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 gap-2">
-                                            <span id="grid-label-3-maxfdp" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">MAX DISCRETION CAP</span>
-                                            <span id="grid-value-3-maxfdp" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- IN-CARD AUDIT OVERLAY CONTAINER -->
-                                    <div id="audit-overlay-maxfdp" class="absolute inset-0 z-30 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-3.5 flex flex-col justify-between hidden shadow-md border border-slate-200 dark:border-slate-700/60">
-                                        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2 shrink-0">
-                                            <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                </svg>
-                                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">CALCULATION AUDIT & NOTES</span>
-                                            </div>
-                                            <button type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 text-xs font-bold cursor-pointer" onclick="closeAuditOverlay('maxfdp')">✕</button>
-                                        </div>
-                                        <div id="audit-overlay-content-maxfdp" class="flex-1 my-2 overflow-y-auto space-y-2 no-scrollbar text-xs text-slate-700 dark:text-slate-300">
-                                        </div>
-                                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700/60 shrink-0 flex justify-end">
-                                            <button type="button" class="py-1 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer" onclick="closeAuditOverlay('maxfdp')">Done</button>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-4-audit-maxfdp" class="px-3.5 pb-3.5 pt-2 bg-white dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                                        <div class="flex items-start gap-1.5 flex-1 min-w-0">
-                                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0 mt-0.5">AUDIT:</span>
-                                            <p id="output-audit-text-maxfdp" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug">Grounded in CAAM CAD 1901 Table A/B & OM-A Section 7.5.</p>
-                                        </div>
-                                        <button type="button" id="btn-audit-notes-trigger-maxfdp" class="shrink-0 hidden inline-flex items-center gap-1 py-1 px-2.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-600 dark:text-blue-400 text-[10px] font-bold cursor-pointer transition-colors" onclick="openAuditOverlay('maxfdp')"><svg class="w-3 h-3 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                            </svg><span>Notes</span></button>
-                                    </div>
-                                </div>
+                                
                             </div>
                         </div>
 
@@ -1779,64 +1431,7 @@
                                     </div>
                                 </div>
 
-                                <div class="card-back absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-md select-none flex flex-col justify-start">
-                                    <div id="output-slot-1-hero-preflight" class="p-4 bg-emerald-500 text-white transition-colors duration-300 rounded-t-2xl">
-                                        <div class="flex items-center justify-between pb-1 shrink-0">
-                                            <span id="output-hero-title-preflight" class="text-[12px] font-extrabold uppercase tracking-wide text-white/80 mt-2 block">PRE-FLIGHT MINIMUM REST</span>
-                                            <button type="button" class="text-xs font-semibold text-white hover:text-slate-200 transition-colors cursor-pointer" onclick="flipCardBackToInput('preflight')">↺ Edit</button>
-                                        </div>
-                                        <p id="output-hero-subtitle-preflight" class="text-2xl font-black text-white tracking-tight leading-none mt-1">12:00 HOURS</p>
-                                    </div>
-
-                                    <div id="output-slot-2-clock-preflight" class="p-3.5 bg-emerald-100 dark:bg-emerald-900/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                                        <div>
-                                            <span id="output-clock-label-preflight" class="block text-[10px] font-bold text-slate-500 dark:text-slate-100 uppercase tracking-wider">Earliest Reporting Time:</span>
-                                            <span id="output-clock-value-preflight" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-500 font-sans">06:00 UTC / 14:00 MYT</span>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-3-grid-preflight" class="px-3.5 py-2 bg-white dark:bg-slate-900/50 grid grid-cols-1 gap-3">
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-1-preflight" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">PRECEDING DUTY</span>
-                                            <span id="grid-value-1-preflight" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-2-preflight" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">TRAVEL ADDITION</span>
-                                            <span id="grid-value-2-preflight" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 gap-2">
-                                            <span id="grid-label-3-preflight" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">REST REDUCTION</span>
-                                            <span id="grid-value-3-preflight" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                    </div>
-
-                                    <div id="audit-overlay-preflight" class="absolute inset-0 z-30 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-3.5 flex flex-col justify-between hidden shadow-md border border-slate-200 dark:border-slate-700/60">
-                                        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2 shrink-0">
-                                            <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                </svg>
-                                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">CALCULATION AUDIT & NOTES</span>
-                                            </div>
-                                            <button type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 text-xs font-bold cursor-pointer" onclick="closeAuditOverlay('preflight')">✕</button>
-                                        </div>
-                                        <div id="audit-overlay-content-preflight" class="flex-1 my-2 overflow-y-auto space-y-2 no-scrollbar text-xs text-slate-700 dark:text-slate-300">
-                                        </div>
-                                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700/60 shrink-0 flex justify-end">
-                                            <button type="button" class="py-1 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer" onclick="closeAuditOverlay('preflight')">Done</button>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-4-audit-preflight" class="px-3.5 pb-3.5 pt-2 bg-white dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                                        <div class="flex items-start gap-1.5 flex-1 min-w-0">
-                                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0 mt-0.5">AUDIT:</span>
-                                            <p id="output-audit-text-preflight" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug">Grounded in CAAM CAD 1901 Section 2.14 & OM-A Section 7.5.12.</p>
-                                        </div>
-                                        <button type="button" id="btn-audit-notes-trigger-preflight" class="shrink-0 hidden inline-flex items-center gap-1 py-1 px-2.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-600 dark:text-blue-400 text-[10px] font-bold cursor-pointer transition-colors" onclick="openAuditOverlay('preflight')"><svg class="w-3 h-3 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                            </svg><span>Notes</span></button>
-                                    </div>
-                                </div>
+                                
                             </div>
                         </div>
 
@@ -1906,65 +1501,7 @@
                                     </div>
                                 </div>
 
-                                <div class="card-back absolute inset-0 w-full h-full backface-hidden rotate-y-180 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden shadow-md select-none flex flex-col justify-start">
-                                    <div id="output-slot-1-hero-cumulative" class="p-4 bg-emerald-500 text-white transition-colors duration-300 rounded-t-2xl">
-                                        <div class="flex items-center justify-between pb-1 shrink-0">
-                                            <span id="output-hero-title-cumulative" class="text-[12px] font-extrabold uppercase tracking-wide text-white/80 mt-2 block">7-DAY CUMULATIVE DUTY</span>
-                                            <button type="button" class="text-xs font-semibold text-white hover:text-slate-200 transition-colors cursor-pointer" onclick="flipCardBackToInput('cumulative')">↺ Edit</button>
-                                        </div>
-                                        <p id="output-hero-subtitle-cumulative" class="text-2xl font-black text-white tracking-tight leading-none mt-1">32:15 / 55:00</p>
-                                    </div>
-
-                                    <div id="output-slot-2-clock-cumulative" class="p-3.5 bg-emerald-100 dark:bg-emerald-900/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                                        <div>
-                                            <span id="output-clock-label-cumulative" class="block text-[10px] font-bold text-slate-500 dark:text-slate-100 uppercase tracking-wider">7-Day Rolling Duty Budget:</span>
-                                            <span id="output-clock-value-cumulative" class="text-sm font-extrabold text-emerald-600 dark:text-emerald-500 font-sans">22:45 Hours Margin Remaining</span>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-3-grid-cumulative" class="px-3.5 py-2 bg-white dark:bg-slate-900/50 grid grid-cols-1 gap-3">
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-1-cumulative" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">14-DAY DUTY (CAP 95H)</span>
-                                            <span id="grid-value-1-cumulative" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 border-b border-slate-200/50 dark:border-slate-700/40 gap-2">
-                                            <span id="grid-label-2-cumulative" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">28-DAY DUTY (CAP 190H)</span>
-                                            <span id="grid-value-2-cumulative" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                        <div class="flex items-start justify-between text-xs py-1 gap-2">
-                                            <span id="grid-label-3-cumulative" class="text-[10px] font-bold text-slate-400 dark:text-slate-400 uppercase tracking-wider shrink-0">28-DAY FLIGHT (CAP 100H)</span>
-                                            <span id="grid-value-3-cumulative" class="text-xs font-bold text-slate-800 dark:text-slate-100 font-sans text-right whitespace-pre-line">--</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- IN-CARD AUDIT OVERLAY CONTAINER -->
-                                    <div id="audit-overlay-cumulative" class="absolute inset-0 z-30 bg-slate-50/95 dark:bg-slate-900/95 backdrop-blur-md rounded-2xl p-3.5 flex flex-col justify-between hidden shadow-md border border-slate-200 dark:border-slate-700/60">
-                                        <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-700/60 pb-2 shrink-0">
-                                            <div class="flex items-center gap-1.5">
-                                                <svg class="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                                </svg>
-                                                <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-800 dark:text-slate-200">CALCULATION AUDIT & NOTES</span>
-                                            </div>
-                                            <button type="button" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 text-xs font-bold cursor-pointer" onclick="closeAuditOverlay('cumulative')">✕</button>
-                                        </div>
-                                        <div id="audit-overlay-content-cumulative" class="flex-1 my-2 overflow-y-auto space-y-2 no-scrollbar text-xs text-slate-700 dark:text-slate-300">
-                                        </div>
-                                        <div class="pt-2 border-t border-slate-200 dark:border-slate-700/60 shrink-0 flex justify-end">
-                                            <button type="button" class="py-1 px-3 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer" onclick="closeAuditOverlay('cumulative')">Done</button>
-                                        </div>
-                                    </div>
-
-                                    <div id="output-slot-4-audit-cumulative" class="px-3.5 pb-3.5 pt-2 bg-white dark:bg-slate-900/50 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-                                        <div class="flex items-start gap-1.5 flex-1 min-w-0">
-                                            <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider shrink-0 mt-0.5">AUDIT:</span>
-                                            <p id="output-audit-text-cumulative" class="text-[11px] font-medium text-slate-500 dark:text-slate-400 leading-snug">Grounded in CAAM CAD 1901 Rolling Flight & Duty Time Caps.</p>
-                                        </div>
-                                        <button type="button" id="btn-audit-notes-trigger-cumulative" class="shrink-0 hidden inline-flex items-center gap-1 py-1 px-2.5 rounded-lg bg-blue-500/15 hover:bg-blue-500/25 text-blue-600 dark:text-blue-400 text-[10px] font-bold cursor-pointer transition-colors" onclick="openAuditOverlay('cumulative')"><svg class="w-3 h-3 text-blue-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                                            </svg><span>Notes</span></button>
-                                    </div>
-                                </div>
+                                
                             </div>
                         </div>
 
