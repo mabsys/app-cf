@@ -116,7 +116,7 @@ export const menuHTML = `
               <div id="profile-qr-box" class="flex flex-col gap-2 hidden">
                 <div id="profile-qr-reader-container" class="w-full overflow-hidden rounded-2xl bg-slate-900 aspect-square flex items-center justify-center relative shadow-inner">
                   <video id="profile-qr-video" class="w-full h-full object-cover" playsinline="" webkit-playsinline="" muted="" disablepictureinpicture="" style="transform: none;"></video>
-                  <div id="profile-qr-reticle" class="absolute w-44 h-44 border-2 border-dashed border-white/80 rounded-2xl pointer-events-none transition-all shadow-[0_0_0_9999px_rgba(15,23,42,0.45)]"></div>
+                  <div id="profile-qr-reticle" class="absolute w-44 h-44 border-2 border-dotted border-white/80 rounded-2xl pointer-events-none transition-all shadow-[0_0_0_9999px_rgba(15,23,42,0.45)]"></div>
                   <div class="absolute bottom-4 inset-x-0 flex justify-center pointer-events-none z-10">
                     <span id="profile-qr-guidance-pill" class="text-[10px] font-bold text-white bg-black/75 px-3.5 py-1.5 rounded-2xl backdrop-blur-md uppercase tracking-wider shadow-sm text-center border border-white/10 leading-tight flex flex-col items-center gap-0.5"><span>Place QR code within scan area</span><span class="text-[9px] text-slate-300 font-medium normal-case tracking-normal">Avoid glare &amp; shadows</span></span>
                   </div>
