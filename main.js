@@ -1,4 +1,4 @@
-// ./main.js (1712_R446) - CertiFly Application Shell & Orchestrator
+// ./main.js (1812_R448) - CertiFly Application Shell & Orchestrator
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -23,7 +23,36 @@ import { initOnboardingCheck } from './js/components/onboardingDriver.js';
 
 let lastScannedUrl = "";
 
+// Configure PDF.js worker, optional ?debug=1 Eruda console, and PWA Service Worker
+function initShellRuntime() {
+  if (window.pdfjsLib) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/vendor/pdf.worker.min.js';
+  }
 
+  if (/[?&]debug=1/.test(window.location.search) && !window.eruda) {
+    const debugScript = document.createElement('script');
+    debugScript.src = 'https://cdn.jsdelivr.net/npm/eruda';
+    debugScript.onload = () => {
+      if (window.eruda) window.eruda.init();
+    };
+    document.head.appendChild(debugScript);
+  }
+
+  if ('serviceWorker' in navigator) {
+    const registerSw = () => {
+      navigator.serviceWorker.register('sw.js')
+        .then((reg) => console.log('CertiFly Service Worker registered successfully:', reg.scope))
+        .catch((err) => console.error('Service Worker registration failed:', err));
+    };
+    if (document.readyState === 'complete') {
+      registerSw();
+    } else {
+      window.addEventListener('load', registerSw);
+    }
+  }
+}
+
+initShellRuntime();
 
 document.addEventListener("DOMContentLoaded", () => {
   initToolsUI();
