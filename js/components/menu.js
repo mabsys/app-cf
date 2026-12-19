@@ -342,7 +342,7 @@ export const menuHTML = `
             </button>
           </div>
           <input type="file" id="storage-restore-cfb-input" accept=".cfb,.json,application/json,*/*" class="hidden">
-          <p class="text-[9px] text-slate-400 pt-2">Includes credentials, PDFs, history &amp; settings. Passphrase cannot be recovered if forgotten.</p>
+          <p class="text-[9px] text-slate-400 pt-2">Includes credentials, PDFs, history &amp; settings. <span class="font-bold">Passphrase cannot be recovered if forgotten.</span></p>
         </div>
 
         <!-- Data Action Buttons (Solid Colored) -->
