@@ -1,4 +1,4 @@
-// ./js/views/history.js (1912_R108) - CertiFly Scan History View & Controller Engine
+// ./js/views/history.js (1912_R109) - CertiFly Scan History View & Controller Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -56,6 +56,33 @@ export function updateHistoryPillUI(targetFilter) {
 }
 
 let currentHistoryFilter = "ALL";
+let currentSortOrder = (() => {
+  try {
+    const saved = localStorage.getItem("certifly_history_sort_order");
+    return saved === "asc" ? "asc" : "desc";
+  } catch (e) {
+    return "desc";
+  }
+})();
+
+export function updateHistorySortButtonUI() {
+  const sortBtn = document.getElementById("btn-history-sort");
+  if (!sortBtn) return;
+
+  const isAsc = currentSortOrder === "asc";
+  sortBtn.dataset.sortOrder = currentSortOrder;
+  sortBtn.title = isAsc ? "Sorted: Oldest First (Tap for Newest)" : "Sorted: Newest First (Tap for Oldest)";
+  sortBtn.setAttribute("aria-label", sortBtn.title);
+
+  sortBtn.className = isAsc
+    ? "p-1.5 rounded-lg bg-blue-100 dark:bg-blue-950/70 hover:bg-blue-200 dark:hover:bg-blue-900/80 text-blue-600 dark:text-blue-400 transition-all cursor-pointer active:scale-95 flex items-center justify-center"
+    : "p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all cursor-pointer active:scale-95 flex items-center justify-center";
+
+  // Heroicons bars-arrow-down (newest first) vs bars-arrow-up (oldest first)
+  sortBtn.innerHTML = isAsc
+    ? `<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h14.25M3 9h9.75M3 13.5h5.25m5.25-.75L17.25 9m0 0L21 12.75M17.25 9v12" /></svg>`
+    : `<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v12m0 0l-3.75-3.75M17.25 21l3.75-3.75" /></svg>`;
+}
 export let activeSwipedCardId = null;
 let swipeAutoDismissTimer = null;
 
@@ -68,7 +95,23 @@ window.exitHistoryManageMode = function() {
   isManageModeActive = false;
   selectedRecordIds.clear();
 
+  const sortBtn = document.getElementById("btn-history-sort");
   const manageBtn = document.getElementById("btn-history-manage");
+
+  if (sortBtn) {
+    updateHistorySortButtonUI();
+    if (!sortBtn.dataset.bound) {
+      sortBtn.dataset.bound = "true";
+      sortBtn.addEventListener("click", () => {
+        currentSortOrder = currentSortOrder === "desc" ? "asc" : "desc";
+        try {
+          localStorage.setItem("certifly_history_sort_order", currentSortOrder);
+        } catch (e) {}
+        updateHistorySortButtonUI();
+        customRenderHistoryList();
+      });
+    }
+  }
   if (manageBtn) {
     manageBtn.innerText = "Manage";
     manageBtn.className = "py-1 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer";
@@ -742,7 +785,7 @@ export function customRenderHistoryList() {
     if (!aPinned && bPinned) return 1;
     const aTime = typeof getRecordScanTimeMs === 'function' ? getRecordScanTimeMs(a) : 0;
     const bTime = typeof getRecordScanTimeMs === 'function' ? getRecordScanTimeMs(b) : 0;
-    return bTime - aTime;
+    return currentSortOrder === "asc" ? (aTime - bTime) : (bTime - aTime);
   });
 
   currentlyVisibleHistoryItems = scanHistory;
