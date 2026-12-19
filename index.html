@@ -692,7 +692,12 @@
                                 <span>Import</span>
                             </button>
                             <input type="file" id="history-import-input" accept=".cfh,.json,application/json,*/*" class="hidden">
-                            <button id="btn-history-manage" type="button" class="py-1 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer">
+
+							<button id="btn-history-sort" type="button" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 transition-all cursor-pointer active:scale-95 flex items-center justify-center" title="Sorted: Newest First (Tap for Oldest)" aria-label="Sorted: Newest First (Tap for Oldest)">
+    							<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4.5h14.25M3 9h9.75M3 13.5h9.75m4.5-4.5v12m0 0l-3.75-3.75M17.25 21l3.75-3.75" /></svg>
+							</button>
+							
+							<button id="btn-history-manage" type="button" class="py-1 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer">
                                 Manage
                             </button>
 
