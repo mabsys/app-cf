@@ -1,4 +1,4 @@
-// js/storage.js (1912_R388) - CertiFly Storage Engine (LocalStorage & IndexedDB)
+// js/storage.js (1912_R389) - CertiFly Storage Engine (LocalStorage & IndexedDB)
 
 const DB_NAME = 'CertiFlyDB';
 const DB_VERSION = 1;
@@ -273,6 +273,29 @@ export function getScanHistory() {
   return scanHistory;
 }
 
+export function getRecordScanTimeMs(record) {
+  if (!record || typeof record !== 'object') return 0;
+  if (typeof record.scannedAt === 'number' && Number.isFinite(record.scannedAt)) {
+    return record.scannedAt;
+  }
+  if (typeof record.scannedAt === 'string' && record.scannedAt.trim()) {
+    const parsed = Date.parse(record.scannedAt);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  const rawTs = (record.resultsData && record.resultsData.scanTime) || record.timestamp || '';
+  if (typeof rawTs === 'string' && rawTs.trim()) {
+    const cleaned = rawTs.replace(/,\s+/g, ' ').trim();
+    const parsed = Date.parse(cleaned);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return 0;
+}
+
+function sortHistoryChronologically(list = []) {
+  if (!Array.isArray(list)) return [];
+  return [...list].filter(Boolean).sort((a, b) => getRecordScanTimeMs(b) - getRecordScanTimeMs(a));
+}
+
 function enforceHistoryLimit() {
   const limit = getHistoryLimit();
   if (scanHistory.length <= limit) return;
@@ -383,10 +406,13 @@ export function saveToHistory(results, originalUrl) {
     url: originalUrl || '',
     resultsData: results,
     timestamp: fullDateTime,
-    isPinned: isPinned
+    scannedAt: Date.now(),
+    isPinned: isPinned,
+    pinned: isPinned
   };
 
   scanHistory.unshift(record);
+  scanHistory = sortHistoryChronologically(scanHistory);
   enforceHistoryLimit();
 
   try {
@@ -526,10 +552,10 @@ export function renderHistoryList() {
   });
 
   filtered.sort((a, b) => {
-    const aPin = a.isPinned ? 1 : 0;
-    const bPin = b.isPinned ? 1 : 0;
+    const aPin = (a.isPinned || a.pinned) ? 1 : 0;
+    const bPin = (b.isPinned || b.pinned) ? 1 : 0;
     if (aPin !== bPin) return bPin - aPin;
-    return 0;
+    return getRecordScanTimeMs(b) - getRecordScanTimeMs(a);
   });
 
   if (filtered.length === 0) {
@@ -1215,6 +1241,7 @@ export function validateCfhEnvelopeSchema(data) {
       url: typeof item.url === 'string' ? item.url : '',
       resultsData: (item.resultsData && typeof item.resultsData === 'object') ? item.resultsData : null,
       timestamp: String(item.timestamp || ''),
+      scannedAt: getRecordScanTimeMs(item) || null,
       isPinned,
       pinned: isPinned
     });
@@ -1260,13 +1287,13 @@ export async function readAndValidateHistoryFile(file) {
 
 export function previewHistoryImport(incomingRecords = []) {
   const limit = getHistoryLimit();
-  const simulated = Array.isArray(scanHistory)
+  let simulated = Array.isArray(scanHistory)
     ? scanHistory.filter(Boolean).map(item => ({ ...item }))
     : [];
 
   let newCount = 0;
   let updatedCount = 0;
-  const orderedIncoming = Array.isArray(incomingRecords) ? [...incomingRecords].reverse() : [];
+  const orderedIncoming = Array.isArray(incomingRecords) ? incomingRecords : [];
 
   for (const inc of orderedIncoming) {
     if (!inc) continue;
@@ -1274,28 +1301,42 @@ export function previewHistoryImport(incomingRecords = []) {
       item && (String(item.id) === String(inc.id) || (inc.url && item.url === inc.url))
     );
     const incPinned = Boolean(inc.isPinned || inc.pinned);
+    const incTimeMs = getRecordScanTimeMs(inc);
 
     if (matchIdx !== -1) {
       updatedCount++;
-      const existingPinned = Boolean(simulated[matchIdx].isPinned || simulated[matchIdx].pinned);
+      const existing = simulated[matchIdx];
+      const existingPinned = Boolean(existing.isPinned || existing.pinned);
       const mergedPinned = existingPinned || incPinned;
-      const updatedRec = {
-        ...simulated[matchIdx],
-        ...inc,
-        isPinned: mergedPinned,
-        pinned: mergedPinned
-      };
-      simulated.splice(matchIdx, 1);
-      simulated.unshift(updatedRec);
+      const existingTimeMs = getRecordScanTimeMs(existing);
+      const keepExistingData = existingTimeMs > 0 && incTimeMs > 0 && existingTimeMs > incTimeMs;
+
+      simulated[matchIdx] = keepExistingData
+        ? {
+            ...existing,
+            scannedAt: existingTimeMs,
+            isPinned: mergedPinned,
+            pinned: mergedPinned
+          }
+        : {
+            ...existing,
+            ...inc,
+            scannedAt: incTimeMs || existingTimeMs || null,
+            isPinned: mergedPinned,
+            pinned: mergedPinned
+          };
     } else {
       newCount++;
-      simulated.unshift({
+      simulated.push({
         ...inc,
+        scannedAt: incTimeMs || null,
         isPinned: incPinned,
         pinned: incPinned
       });
     }
   }
+
+  simulated = sortHistoryChronologically(simulated);
 
   const pinnedCount = simulated.filter(item => Boolean(item.isPinned || item.pinned)).length;
   const unpinnedCount = simulated.length - pinnedCount;
@@ -1320,37 +1361,50 @@ export function importHistoryRecords(incomingRecords = [], { pinImported = false
 
   let added = 0;
   let updated = 0;
-  const nextList = Array.isArray(scanHistory) ? scanHistory.filter(Boolean).map(item => ({ ...item })) : [];
-  const orderedIncoming = [...incomingRecords].reverse();
+  let nextList = Array.isArray(scanHistory) ? scanHistory.filter(Boolean).map(item => ({ ...item })) : [];
 
-  for (const inc of orderedIncoming) {
+  for (const inc of incomingRecords) {
     if (!inc) continue;
     const matchIdx = nextList.findIndex(item =>
       item && (String(item.id) === String(inc.id) || (inc.url && item.url === inc.url))
     );
     const incPinned = pinImported ? true : Boolean(inc.isPinned || inc.pinned);
+    const incTimeMs = getRecordScanTimeMs(inc);
 
     if (matchIdx !== -1) {
       updated++;
-      const existingPinned = Boolean(nextList[matchIdx].isPinned || nextList[matchIdx].pinned);
+      const existing = nextList[matchIdx];
+      const existingPinned = Boolean(existing.isPinned || existing.pinned);
       const mergedPinned = existingPinned || incPinned;
-      const updatedRec = {
-        ...nextList[matchIdx],
-        ...inc,
-        isPinned: mergedPinned,
-        pinned: mergedPinned
-      };
-      nextList.splice(matchIdx, 1);
-      nextList.unshift(updatedRec);
+      const existingTimeMs = getRecordScanTimeMs(existing);
+      const keepExistingData = existingTimeMs > 0 && incTimeMs > 0 && existingTimeMs > incTimeMs;
+
+      nextList[matchIdx] = keepExistingData
+        ? {
+            ...existing,
+            scannedAt: existingTimeMs,
+            isPinned: mergedPinned,
+            pinned: mergedPinned
+          }
+        : {
+            ...existing,
+            ...inc,
+            scannedAt: incTimeMs || existingTimeMs || null,
+            isPinned: mergedPinned,
+            pinned: mergedPinned
+          };
     } else {
       added++;
-      nextList.unshift({
+      nextList.push({
         ...inc,
+        scannedAt: incTimeMs || null,
         isPinned: incPinned,
         pinned: incPinned
       });
     }
   }
+
+  nextList = sortHistoryChronologically(nextList);
 
   const beforeTrimCount = nextList.length;
   scanHistory = nextList;
