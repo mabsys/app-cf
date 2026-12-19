@@ -1,4 +1,4 @@
-// ./js/views/toolsUI.js (1912_R110) - CertiFly Tools View UI, Consolidated Card Shell & Gesture Controller
+// ./js/views/toolsUI.js (1912_R111) - CertiFly Tools View UI, Consolidated Card Shell & Gesture Controller
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -204,11 +204,12 @@ function buildToolCardShellHTML({ cardId, innerId, title, active = false, bodyCl
 </div>`;
 }
 
-function buildDateTriggerFieldHTML({ label, triggerId, inputId, displayId, defaultLabel, modalTitle, activeScale = false }) {
+function buildDateTriggerFieldHTML({ label, triggerId, inputId, displayId, defaultLabel, modalTitle, activeScale = false, wrapperClass = '' }) {
   const scaleClass = activeScale ? ' active:scale-[0.99]' : '';
+  const wrapAttr = wrapperClass ? ` class="${wrapperClass}"` : '';
   const labelHTML = label ? `<label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">${label}</label>` : '';
   return `
-<div>
+<div${wrapAttr}>
   ${labelHTML}
   <button type="button" id="${triggerId}" class="efb-date-trigger w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 text-left flex items-center justify-between cursor-pointer${scaleClass}" onclick="openEfbDatePicker('${inputId}', '${modalTitle}')">
     <span id="${displayId}" class="font-sans">${defaultLabel}</span>
@@ -327,22 +328,25 @@ export function buildToolsViewHTML() {
           <span class="text-blue-600 dark:text-blue-400 text-xs font-semibold">Change ➔</span>
         </button>
       </div>
-      ${buildDateTriggerFieldHTML({
-        label: 'Completion Date',
-        triggerId: 'btn-recurrent-conduct-date-trigger',
-        inputId: 'input-recurrent-conduct-date',
-        displayId: 'input-recurrent-conduct-date-display',
-        defaultLabel: 'Select Date',
-        modalTitle: 'COMPLETION DATE'
-      })}
-      ${buildDateTriggerFieldHTML({
-        label: 'Current Expiry Date (Optional)',
-        triggerId: 'btn-recurrent-expiry-date-trigger',
-        inputId: 'input-recurrent-expiry-date',
-        displayId: 'input-recurrent-expiry-date-display',
-        defaultLabel: 'Select Date',
-        modalTitle: 'CURRENT EXPIRY DATE'
-      })}
+      <div class="grid grid-cols-2 gap-2.5">
+        ${buildDateTriggerFieldHTML({
+          label: 'Completion Date',
+          triggerId: 'btn-recurrent-conduct-date-trigger',
+          inputId: 'input-recurrent-conduct-date',
+          displayId: 'input-recurrent-conduct-date-display',
+          defaultLabel: 'Select Date',
+          modalTitle: 'COMPLETION DATE',
+          wrapperClass: 'flex flex-col justify-between'
+        })}
+        ${buildDateTriggerFieldHTML({
+          label: 'Current Expiry Date (Optional)',
+          triggerId: 'btn-recurrent-expiry-date-trigger',
+          inputId: 'input-recurrent-expiry-date',
+          displayId: 'input-recurrent-expiry-date-display',
+          defaultLabel: 'Select Date',
+          modalTitle: 'CURRENT EXPIRY DATE'
+        })}
+      </div>
       <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-1">Tracks validity and lookback renewal windows across all recurrent training modules under OM-D Chapter 2 standards.</p>`
   });
 
@@ -553,7 +557,7 @@ export function buildToolsViewHTML() {
         <div>
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Duty End Time</label>
           <button type="button" id="btn-preflight-duty-end-trigger" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 rounded-xl px-2.5 py-1.5 text-xs font-bold text-slate-800 dark:text-slate-100 text-left flex items-center justify-between cursor-pointer" onclick="openEfbTimePicker('input-preflight-duty-end-time', 'PRECEDING DUTY END TIME (LOCAL MYT)')">
-            <span id="btn-preflight-duty-end-display">18:00 MYT</span>
+            <span id="btn-preflight-duty-end-display">18:00</span>
             ${CLOCK_ICON_SVG}
           </button>
           <input type="hidden" id="input-preflight-duty-end-time" value="18:00">
