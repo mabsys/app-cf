@@ -1,4 +1,4 @@
-// ./js/tools.js (1712_R449) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
+// ./js/tools.js (1912_R450) - CertiFly Tools Module, Calculation Engines & Modular EFB Modal Integration
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -1341,16 +1341,29 @@ export function normalizeOutput(toolType, rawResult) {
         { label: 'VARIANT STATUS', value: 'Single Fleet' }
       ];
 
+      const landingsCount = rawResult && typeof rawResult.landingsIn90Days === 'number' ? rawResult.landingsIn90Days : null;
+      const daysSince = rawResult && typeof rawResult.daysSinceLastLanding === 'number' ? rawResult.daysSinceLastLanding : null;
+      const isPic45 = rawResult && rawResult.pic45Status && rawResult.pic45Status.isLapsed;
+      const isVar = rawResult && rawResult.variantStatus && rawResult.variantStatus.isLapsed;
+      const isShort90CountOnly = !isCompliant && !isPic45 && !isVar && landingsCount !== null && landingsCount < 3 && daysSince !== null && daysSince <= 45;
+
       const calcNotes = (rawResult && rawResult.notes && Array.isArray(rawResult.notes)) ? [...rawResult.notes] : [];
       if (isCompliant) {
         calcNotes.push('CAD 6 & OM-A 5.3.4 Recency Cleared. 3 PF landings in 90 days.');
+      } else if (isShort90CountOnly) {
+        const remaining = 3 - landingsCount;
+        calcNotes.unshift(
+          `Only ${landingsCount} / 3 PF landings logged in preceding 90 days (most recent ${daysSince}d ago, within 45d). ${remaining} more PF landing${remaining === 1 ? '' : 's'} required before normal line operations, or enter all 3 recent landing dates.`
+        );
       } else {
-        const isPic45 = rawResult && rawResult.pic45Status && rawResult.pic45Status.isLapsed;
-        const isVar = rawResult && rawResult.variantStatus && rawResult.variantStatus.isLapsed;
-        const reason = isPic45 ? 'Captain 45d Rule' : (isVar ? 'MFF Variant Rule' : 'CAD 6 90d Rule');
+        const reason = isPic45 ? 'Captain 45d Rule' : (isVar ? 'MFF Variant Rule' : (landingsCount !== null && landingsCount < 3 ? `Only ${landingsCount} / 3 PF Landings in 90d` : 'CAD 6 90d Rule'));
         const fp = rawResult && rawResult.requalificationFootprint ? ` Req: ${rawResult.requalificationFootprint.summary}` : '';
         calcNotes.unshift(`CAD 6 / OM-A Lapsed (${reason}).${fp}`);
       }
+
+      const auditFooter = isShort90CountOnly
+        ? `Only ${landingsCount} / 3 PF landings in preceding 90 days (CAD 6 / OM-A 5.3.4).`
+        : 'Grounded in CAAM CAD 6 Part 1 & OM-A 5.3.4.';
 
       return {
         calculationNotes: calcNotes,
@@ -1361,7 +1374,7 @@ export function normalizeOutput(toolType, rawResult) {
         targetClockLabel,
         targetClockValue,
         breakdownGrid: grid,
-        auditNotes: ['Grounded in CAAM CAD 6 Part 1 & OM-A 5.3.4.']
+        auditNotes: [auditFooter]
       };
     }
 
