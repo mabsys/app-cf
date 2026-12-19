@@ -4,10 +4,10 @@
 <html lang="en" class="overflow-x-hidden">
 
 <head>
-    <!----------------------------------------------
-// CertiFly - Digital Licence Checker          //
+<!----------------------------------------------
+// CertiFly - Digital Licence Compliance Suite //
 // Version: 2.0 (PWA), Release: (12.2026)      //
-// Developed by: Capt. Mohd Sallehuddin Zaidy //
+// Developed by: Capt. Mohd Sallehuddin Zaidy  //
 ----------------------------------------------->
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -31,15 +31,11 @@
     <link rel="modulepreload" href="js/ui.js">
     <link rel="modulepreload" href="js/notifications.js">
     
-    
-    
     <script src="js/vendor/qr-scanner.umd.min.js"></script>
     <script src="js/vendor/zxing-wasm.js"></script>
     <script src="js/vendor/qrcode.min.js"></script>
     <script src="js/vendor/driver.js"></script>
     <script src="js/vendor/pdf.min.js"></script>
-    
-    <!-- Vercel Web Analytics -->
     <script defer src="https://cdn.vercel-insights.com/v1/script.js"></script>
 </head>
 
@@ -51,9 +47,6 @@
         <!-- Header -->
         <header id="cf-header" class="text-center pb-3 transition-colors duration-200" style="padding-top: max(0.75rem, calc(env(safe-area-inset-top, 0px) + 2.0rem));">
             <h1 onclick="showView('dashboard-view', 'overview')" class="text-3xl font-extrabold text-blue-950 dark:text-white tracking-tight italic flex items-center justify-center gap-1 leading-none cursor-pointer">
-                <!-- <svg xmlns="http://w3.org" viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
-                    <path d="M1.946 9.315c-.522-.174-.527-.455.01-.634l19.087-6.362c.529-.176.832.12.684.638l-5.454 19.086c-.15.529-.455.547-.679.045L12 14l6-8-8 6-8.054-2.685z"></path>
-                </svg> -->
                 <span id="cf-logo-doodle-anchor" class="relative isolate">
                     CertiFly
                     <span id="cf-plane-slot" class="align-super absolute -top-1 -right-3"><svg xmlns="http://w3.org" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
@@ -90,8 +83,6 @@
                         <span class="inline-block">MAB</span>
                     </button>
                 </div>
-
-
 
                 <!-- TAB 1: OVERVIEW SUMMARY VIEW -->
                 <div id="tab-overview-content" class="res-tab-content flex flex-col gap-3.5">
@@ -889,17 +880,12 @@
 
         <!-- Footer -->
         <footer class="text-center pt-6 text-[9px] text-slate-500 dark:text-slate-400 mt-auto uppercase tracking-widest font-semibold" style="padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));">
-            &copy; 2026 CertiFly • v2.0.9B
+            &copy; 2026 CertiFly • v2.1.0
         </footer>
 
     </div> <!-- /max-w-md mx-auto wrapper -->
-
-
     <script src="js/vendor/anime.min.js"></script>
     <script type="module" src="main.js"></script>
-
-
-
 
 </body>
 
