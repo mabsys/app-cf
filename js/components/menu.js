@@ -54,7 +54,7 @@ export const menuHTML = `
             </div>
             <div class="text-left">
               <div class="text-xs font-bold text-slate-800 dark:text-slate-100">Data &amp; Storage</div>
-              <div class="text-[10px] text-slate-400">Scan history & attestation limits, app cache</div>
+              <div class="text-[10px] text-slate-400">Scan history & attestation limits, backup</div>
             </div>
           </div>
           <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
@@ -68,7 +68,7 @@ export const menuHTML = `
             </div>
             <div class="text-left">
               <div class="text-xs font-bold text-slate-800 dark:text-slate-100">About &amp; Support</div>
-              <div class="text-[10px] text-slate-400">About, User & Licence Guides, Feedback</div>
+              <div class="text-[10px] text-slate-400">About, Guides & Feedback</div>
             </div>
           </div>
           <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path></svg>
@@ -292,7 +292,7 @@ export const menuHTML = `
             <button id="festive-pill-enable" type="button" class="festive-pill-btn py-2 px-2 text-xs font-bold rounded-lg transition-all bg-blue-600 text-white shadow-xs cursor-pointer">Enabled</button>
             <button id="festive-pill-disable" type="button" class="festive-pill-btn py-2 px-2 text-xs font-bold rounded-lg transition-all text-slate-600 dark:text-slate-300 hover:text-slate-900 cursor-pointer">Disabled</button>
           </div>
-          <p class="text-[9px] text-slate-400 pt-1">Festive or event overlay in Dashboard (experimental)</p>
+          <p class="text-[9px] text-slate-400 pt-1">Festive or event overlays (experimental)</p>
         </div>
       </div>
     </div>
