@@ -507,7 +507,7 @@ export function buildToolsViewHTML() {
         <div>
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">In-Flight Relief</label>
           <button type="button" id="btn-maxfdp-relief-trigger" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 text-left flex items-center justify-between cursor-pointer" onclick="openEfbSelectModal('input-maxfdp-relief', 'IN-FLIGHT RELIEF', [{value:'NONE', label:'None (Unaugmented)'}, {value:'CLASS_1_BUNK', label:'Class 1 Bunk'}, {value:'CLASS_2_SEAT', label:'Class 2 Seat'}])">
-            <span id="btn-maxfdp-relief-display">None (Unaugmented)</span>
+            <span id="btn-maxfdp-relief-display">None</span>
             <span class="text-slate-400 text-[10px]">▼</span>
           </button>
           <input type="hidden" id="input-maxfdp-relief" value="NONE">
