@@ -1,4 +1,4 @@
-// js/storage.js (1712_R387) - CertiFly Storage Engine (LocalStorage & IndexedDB)
+// js/storage.js (1912_R388) - CertiFly Storage Engine (LocalStorage & IndexedDB)
 
 const DB_NAME = 'CertiFlyDB';
 const DB_VERSION = 1;
@@ -1266,8 +1266,9 @@ export function previewHistoryImport(incomingRecords = []) {
 
   let newCount = 0;
   let updatedCount = 0;
+  const orderedIncoming = Array.isArray(incomingRecords) ? [...incomingRecords].reverse() : [];
 
-  for (const inc of incomingRecords) {
+  for (const inc of orderedIncoming) {
     if (!inc) continue;
     const matchIdx = simulated.findIndex(item =>
       item && (String(item.id) === String(inc.id) || (inc.url && item.url === inc.url))
@@ -1278,12 +1279,14 @@ export function previewHistoryImport(incomingRecords = []) {
       updatedCount++;
       const existingPinned = Boolean(simulated[matchIdx].isPinned || simulated[matchIdx].pinned);
       const mergedPinned = existingPinned || incPinned;
-      simulated[matchIdx] = {
+      const updatedRec = {
         ...simulated[matchIdx],
         ...inc,
         isPinned: mergedPinned,
         pinned: mergedPinned
       };
+      simulated.splice(matchIdx, 1);
+      simulated.unshift(updatedRec);
     } else {
       newCount++;
       simulated.unshift({
@@ -1297,7 +1300,7 @@ export function previewHistoryImport(incomingRecords = []) {
   const pinnedCount = simulated.filter(item => Boolean(item.isPinned || item.pinned)).length;
   const unpinnedCount = simulated.length - pinnedCount;
   const allowedUnpinned = Math.max(0, limit - pinnedCount);
-  const wouldTrimCount = Math.max(0, unpinnedCount - allowedUnpinned);
+  const willTrimCount = Math.max(0, unpinnedCount - allowedUnpinned);
 
   return {
     totalIncoming: incomingRecords.length,
@@ -1305,7 +1308,8 @@ export function previewHistoryImport(incomingRecords = []) {
     updatedCount,
     limit,
     totalAfterMerge: simulated.length,
-    wouldTrimCount
+    willTrimCount,
+    wouldTrimCount: willTrimCount
   };
 }
 
@@ -1317,8 +1321,9 @@ export function importHistoryRecords(incomingRecords = [], { pinImported = false
   let added = 0;
   let updated = 0;
   const nextList = Array.isArray(scanHistory) ? scanHistory.filter(Boolean).map(item => ({ ...item })) : [];
+  const orderedIncoming = [...incomingRecords].reverse();
 
-  for (const inc of incomingRecords) {
+  for (const inc of orderedIncoming) {
     if (!inc) continue;
     const matchIdx = nextList.findIndex(item =>
       item && (String(item.id) === String(inc.id) || (inc.url && item.url === inc.url))
