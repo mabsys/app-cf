@@ -1,10 +1,10 @@
-// ./js/views/history.js (1712_R107) - CertiFly Scan History View & Controller Engine
+// ./js/views/history.js (1912_R108) - CertiFly Scan History View & Controller Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
 import { getLastScannedUrl } from './results.js';
 import { showToast, setTopBanner, showConfirmDialog, showAlertModal } from '../notifications.js';
-import { getScanHistory, saveToHistory, clearHistory, getHistoryLimit, setHistoryLimit, getThresholdDays, getFreshnessLimit, exportHistoryRecords, readAndValidateHistoryFile, previewHistoryImport, importHistoryRecords } from '../storage.js';
+import { getScanHistory, saveToHistory, clearHistory, getHistoryLimit, setHistoryLimit, getThresholdDays, getFreshnessLimit, exportHistoryRecords, readAndValidateHistoryFile, previewHistoryImport, importHistoryRecords, getRecordScanTimeMs } from '../storage.js';
 import { showView, updateHistoryLimitPills } from '../ui.js';
 
 export function updateHistoryCounts(allHistory) {
@@ -740,7 +740,9 @@ export function customRenderHistoryList() {
     const bPinned = Boolean(b.isPinned || b.pinned);
     if (aPinned && !bPinned) return -1;
     if (!aPinned && bPinned) return 1;
-    return 0;
+    const aTime = typeof getRecordScanTimeMs === 'function' ? getRecordScanTimeMs(a) : 0;
+    const bTime = typeof getRecordScanTimeMs === 'function' ? getRecordScanTimeMs(b) : 0;
+    return bTime - aTime;
   });
 
   currentlyVisibleHistoryItems = scanHistory;
@@ -925,7 +927,8 @@ export function setupPinCardButton(caamResults) {
         overallStatus: caamResults.overallStatus || "VALID",
         url: currentScannedUrl || "",
         resultsData: caamResults,
-        timestamp: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        timestamp: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', ', '),
+        scannedAt: Date.now(),
         isPinned: isPinned,
         pinned: isPinned
       };
