@@ -332,7 +332,7 @@ export const menuHTML = `
             <span class="px-1.5 py-0.5 rounded-md text-[9px] font-extrabold uppercase bg-blue-100 text-blue-700 dark:bg-blue-950/70 dark:text-blue-300">AES-256</span>
           </div>
           <div class="grid grid-cols-2 gap-2">
-            <button id="storage-export-cfb-btn" type="button" class="py-2.5 px-3 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-[0.98] rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
+            <button id="storage-export-cfb-btn" type="button" class="py-2.5 px-3 text-xs font-bold text-slate-800 dark:text-slate-100 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 dark:hover:bg-slate-600 active:scale-[0.98] rounded-xl transition-all shadow-xs flex items-center justify-center gap-1.5 cursor-pointer">
               <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"></path></svg>
               <span>Export .cfb</span>
             </button>
@@ -368,7 +368,7 @@ export const menuHTML = `
             <div class="flex flex-col justify-between">
               <div class="flex-none h-24 w-24 bg-[url('../assets/icons/icon-192.png')] bg-cover bg-center bg-no-repeat rounded-2xl"></div>
           
-          <p class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 mt-2">V2.0 (2611)</p>
+          <p class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 mt-2">V2.1.0</p>
               
               </div>
             <div class="text-start">      
