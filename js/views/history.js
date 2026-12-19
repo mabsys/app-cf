@@ -1,4 +1,4 @@
-// ./js/views/history.js (1912_R109) - CertiFly Scan History View & Controller Engine
+// ./js/views/history.js (1912_R110) - CertiFly Scan History View & Controller Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -95,23 +95,7 @@ window.exitHistoryManageMode = function() {
   isManageModeActive = false;
   selectedRecordIds.clear();
 
-  const sortBtn = document.getElementById("btn-history-sort");
   const manageBtn = document.getElementById("btn-history-manage");
-
-  if (sortBtn) {
-    updateHistorySortButtonUI();
-    if (!sortBtn.dataset.bound) {
-      sortBtn.dataset.bound = "true";
-      sortBtn.addEventListener("click", () => {
-        currentSortOrder = currentSortOrder === "desc" ? "asc" : "desc";
-        try {
-          localStorage.setItem("certifly_history_sort_order", currentSortOrder);
-        } catch (e) {}
-        updateHistorySortButtonUI();
-        customRenderHistoryList();
-      });
-    }
-  }
   if (manageBtn) {
     manageBtn.innerText = "Manage";
     manageBtn.className = "py-1 px-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-[10px] uppercase tracking-wider transition-all cursor-pointer";
@@ -258,6 +242,7 @@ async function promptAndExportHistory(recordIds = null) {
 }
 
 export function initHistoryManageModeControls() {
+  const sortBtn = document.getElementById("btn-history-sort");
   const manageBtn = document.getElementById("btn-history-manage");
   const bulkBar = document.getElementById("history-bulk-action-bar");
   const selectAllBtn = document.getElementById("btn-bulk-select-all");
@@ -267,6 +252,21 @@ export function initHistoryManageModeControls() {
   const deleteBtn = document.getElementById("btn-bulk-delete");
   const importBtn = document.getElementById("btn-history-import");
   const importInput = document.getElementById("history-import-input");
+
+  if (sortBtn) {
+    updateHistorySortButtonUI();
+    if (!sortBtn.dataset.bound) {
+      sortBtn.dataset.bound = "true";
+      sortBtn.addEventListener("click", () => {
+        currentSortOrder = currentSortOrder === "desc" ? "asc" : "desc";
+        try {
+          localStorage.setItem("certifly_history_sort_order", currentSortOrder);
+        } catch (e) {}
+        updateHistorySortButtonUI();
+        customRenderHistoryList();
+      });
+    }
+  }
 
   if (importBtn && importInput && !importBtn.dataset.bound) {
     importBtn.dataset.bound = "true";
