@@ -446,7 +446,7 @@ export function buildToolsViewHTML() {
         <div>
           <div class="flex items-center justify-between mb-1">
             <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Standby Start Time</label>
-            <span class="text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-tight">LOCAL (MYT)</span>
+            <span class="text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-tight text-right">LOCAL (MYT)</span>
           </div>
           <button type="button" id="btn-standby-start-trigger" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 text-left flex items-center justify-between cursor-pointer" onclick="openEfbTimePicker('input-standby-start-time', 'STANDBY START TIME (LOCAL MYT)')">
             <span id="btn-standby-start-display">06:00</span>
@@ -456,8 +456,8 @@ export function buildToolsViewHTML() {
         </div>
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Call-Out / Report Time</label>
-            <span class="text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-tight">LOCAL (MYT)</span>
+            <label class="block text-xs font-medium text-slate-500 dark:text-slate-400">Reporting Time</label>
+            <span class="text-[9px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-tight text-right">LOCAL (MYT)</span>
           </div>
           <button type="button" id="btn-standby-report-trigger" class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-blue-500 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 dark:text-slate-100 text-left flex items-center justify-between cursor-pointer" onclick="openEfbTimePicker('input-standby-report-time', 'CALL-OUT REPORT TIME (LOCAL MYT)')">
             <span id="btn-standby-report-display">12:00</span>
