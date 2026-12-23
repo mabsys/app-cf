@@ -1,4 +1,4 @@
-// ./js/views/history.js (1912_R110) - CertiFly Scan History View & Controller Engine
+// ./js/views/history.js (2212_R111) - CertiFly Scan History View & Controller Engine
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -392,6 +392,7 @@ export function initHistoryManageModeControls() {
     bookmarkBtn.addEventListener("click", () => {
       if (selectedRecordIds.size === 0) {
         if (typeof showProfileToast === "function") showProfileToast("No crew cards selected");
+        else showToast("No crew cards selected", "warning");
         return;
       }
 
@@ -407,10 +408,10 @@ export function initHistoryManageModeControls() {
         bulkPinHistoryRecords(targetIds, targetPinState);
       }
 
-      if (typeof showProfileToast === "function") {
-        const actionWord = targetPinState ? "bookmarked" : "unbookmarked";
-        showProfileToast(`${targetIds.length} cards ${actionWord}`);
-      }
+      const actionWord = targetPinState ? "bookmarked" : "unbookmarked";
+      const msg = `${targetIds.length} card${targetIds.length === 1 ? "" : "s"} ${actionWord}`;
+      if (typeof showProfileToast === "function") showProfileToast(msg);
+      else showToast(msg, "success");
 
       updateBulkActionBarUI();
       customRenderHistoryList();
@@ -422,6 +423,7 @@ export function initHistoryManageModeControls() {
     deleteBtn.addEventListener("click", async () => {
       if (selectedRecordIds.size === 0) {
         if (typeof showProfileToast === "function") showProfileToast("No crew cards selected");
+        else showToast("No crew cards selected", "warning");
         return;
       }
 
@@ -443,9 +445,9 @@ export function initHistoryManageModeControls() {
       const deletedCount = targetIds.length;
       selectedRecordIds.clear();
 
-      if (typeof showProfileToast === "function") {
-        showProfileToast(`${deletedCount} card${deletedCount > 1 ? 's' : ''} removed`);
-      }
+      const delMsg = `${deletedCount} card${deletedCount > 1 ? 's' : ''} removed`;
+      if (typeof showProfileToast === "function") showProfileToast(delMsg);
+      else showToast(delMsg, "success");
 
       const remainingHistory = getScanHistory() || [];
       if (remainingHistory.length === 0 && isManageModeActive) {
@@ -666,6 +668,8 @@ window.deleteSingleRecord = function(recordId) {
 
   if (typeof showProfileToast === "function") {
     showProfileToast("Record removed");
+  } else {
+    showToast("Record removed", "info");
   }
 
   const remaining = getScanHistory() || [];
@@ -901,6 +905,8 @@ export function setupReverifyOnlineButton() {
     if (!currentScannedUrl) {
       if (typeof showProfileToast === "function") {
         showProfileToast("No licence URL available for re-verification.");
+      } else {
+        showToast("No licence URL available for re-verification.", "warning");
       }
       return;
     }
@@ -910,6 +916,8 @@ export function setupReverifyOnlineButton() {
 
     if (typeof showProfileToast === "function") {
       showProfileToast("Licence re-verified & updated!");
+    } else {
+      showToast("Licence re-verified & updated!", "success");
     }
   });
 }
