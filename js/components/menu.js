@@ -368,7 +368,7 @@ export const menuHTML = `
             <div class="flex flex-col justify-between">
               <div class="flex-none h-24 w-24 bg-[url('../assets/icons/icon-192.png')] bg-cover bg-center bg-no-repeat rounded-2xl"></div>
           
-          <p class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 mt-2">V2.1.0<br>(2612)</p>
+          <p class="text-[10px] font-extrabold text-blue-600 dark:text-blue-400 mt-2">V2.1.0</p>
               
               </div>
             <div class="text-start">      
