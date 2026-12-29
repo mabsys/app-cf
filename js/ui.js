@@ -1,4 +1,4 @@
-// ./js/ui.js (0912_R454) - View Switching & UI Management
+// ./js/ui.js (2812_R455) - View Switching & UI Management
 // Developed by: Capt. Mohd Sallehuddin Zaidy
 // CertiFly PWA - Flight Crew Compliance & Validity Calculator Suite
 
@@ -1325,6 +1325,53 @@ export function animateAccordionResize(target) {
  * Dynamically evaluates stored MAB attestation PDF freshness relative to current Date().
  * Mounts in-view notice cards and triggers a one-time session confirmation modal if stale/void.
  */
+function parseAttestationDateLocal(str) {
+  if (!str || typeof str !== "string") return null;
+  const clean = str.trim().toUpperCase();
+  if (!clean || clean === "NIL" || clean === "NO EXPIRY" || clean === "-") return null;
+
+  const months = {
+    JAN: 0, FEB: 1, MAR: 2, APR: 3, MAY: 4, JUN: 5,
+    JUL: 6, AUG: 7, SEP: 8, OCT: 9, NOV: 10, DEC: 11
+  };
+
+  // Matches "14 SEP 2026" or "14 September 2026"
+  const dmyTextMatch = clean.match(/^(\d{1,2})\s+([A-Z]{3,10})\s+(\d{4})/);
+  if (dmyTextMatch) {
+    const day = parseInt(dmyTextMatch[1], 10);
+    const mon = months[dmyTextMatch[2].slice(0, 3)];
+    const year = parseInt(dmyTextMatch[3], 10);
+    if (mon !== undefined && !Number.isNaN(day) && !Number.isNaN(year)) {
+      const dt = new Date(year, mon, day);
+      dt.setHours(0, 0, 0, 0);
+      return dt;
+    }
+  }
+
+  // Matches ISO "YYYY-MM-DD"
+  const isoMatch = clean.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) {
+    const dt = new Date(parseInt(isoMatch[1], 10), parseInt(isoMatch[2], 10) - 1, parseInt(isoMatch[3], 10));
+    dt.setHours(0, 0, 0, 0);
+    return dt;
+  }
+
+  // Matches "DD/MM/YYYY" or "DD-MM-YYYY"
+  const dmySlashMatch = clean.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+  if (dmySlashMatch) {
+    const dt = new Date(parseInt(dmySlashMatch[3], 10), parseInt(dmySlashMatch[2], 10) - 1, parseInt(dmySlashMatch[1], 10));
+    dt.setHours(0, 0, 0, 0);
+    return dt;
+  }
+
+  const parsed = new Date(str);
+  if (!Number.isNaN(parsed.getTime())) {
+    parsed.setHours(0, 0, 0, 0);
+    return parsed;
+  }
+  return null;
+}
+
 export function checkAttestationFreshnessGlobal() {
   const profile = typeof getProfileData === "function" ? getProfileData() : null;
   let rawAttestationText = (typeof getSelectedAttestationText === "function") ? getSelectedAttestationText() : "";
@@ -1348,14 +1395,57 @@ export function checkAttestationFreshnessGlobal() {
 
   if (!mabResults) return;
 
-  const ageInDays = mabResults.ageInDays !== undefined ? mabResults.ageInDays : 0;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  // 1. Dynamically recalculate PDF age against today's local date
+  const pubDateStr = mabResults.publishedDateStr || mabResults.publishedDateText || "";
+  const parsedPubDate = parseAttestationDateLocal(pubDateStr);
+  let ageInDays = 0;
+  if (parsedPubDate) {
+    ageInDays = Math.floor((today.getTime() - parsedPubDate.getTime()) / (1000 * 60 * 60 * 24));
+  } else if (typeof mabResults.ageInDays === "number" && !Number.isNaN(mabResults.ageInDays)) {
+    ageInDays = mabResults.ageInDays;
+  }
+
   const isStale = ageInDays > freshnessLimit;
-  const isVoid = isStale || mabResults.isVoid || (mabResults.lineCheck && mabResults.lineCheck.status === "EXPIRED");
+
+  // 2. Dynamically re-evaluate Line Check & Drill expiries against today's local date
+  let isLineCheckExpired = false;
+  if (mabResults.lineCheck) {
+    const lcExpDate = parseAttestationDateLocal(mabResults.lineCheck.expiryDate);
+    if (lcExpDate) {
+      isLineCheckExpired = lcExpDate.getTime() < today.getTime();
+    } else {
+      isLineCheckExpired = mabResults.lineCheck.status === "EXPIRED";
+    }
+  }
+
+  let isAnyDrillLapsed = false;
+  if (Array.isArray(mabResults.drills)) {
+    isAnyDrillLapsed = mabResults.drills.some(drill => {
+      if (!drill) return false;
+      const drillExpDate = parseAttestationDateLocal(drill.expiryDate);
+      if (drillExpDate) {
+        return drillExpDate.getTime() < today.getTime();
+      }
+      return drill.status === "EXPIRED";
+    });
+  }
+
+  const isVoid = isStale || isLineCheckExpired || isAnyDrillLapsed;
 
   if (isVoid) {
-    const pubDate = mabResults.publishedDateStr || mabResults.publishedDateText || 'unknown date';
-    const voidMsg = mabResults.voidReason || 
-      `Attestation PDF published on ${pubDate} is older than ${freshnessLimit} days or has lapsed qualifications.`;
+    const displayPubDate = pubDateStr || "unknown date";
+    let voidMsg = "";
+    if (isStale) {
+      voidMsg = `PDF published on ${displayPubDate} is older than ${freshnessLimit} days (${ageInDays}d old). Please upload your latest monthly MAB PDF.`;
+    } else if (isLineCheckExpired || isAnyDrillLapsed) {
+      voidMsg = "One or more company qualifications/drills have expired. Please re-upload updated attestation.";
+    } else {
+      voidMsg = mabResults.voidReason ||
+        `Attestation PDF published on ${displayPubDate} is older than ${freshnessLimit} days or has lapsed qualifications.`;
+    }
 
     // 1. Inject Notice Cards into Overview and MAB Tab Containers if present
     const targetContainers = ["tab-overview-content", "tab-mab-content"];
@@ -1391,8 +1481,7 @@ export function checkAttestationFreshnessGlobal() {
       }, 500);
     }
   } else {
-    const existingNotice = document.getElementById("mab-void-notice-global");
-    if (existingNotice) existingNotice.remove();
+    document.querySelectorAll('[id="mab-void-notice-global"]').forEach(el => el.remove());
   }
 }
 
