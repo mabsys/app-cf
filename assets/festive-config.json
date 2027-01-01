@@ -1,232 +1,8 @@
 {
-  "version": "2026.6",
-  "updatedAt": "2026-12-16",
+  "version": "2027.1",
+  "updatedAt": "2027-01-02",
   "remoteConfigUrl": "./assets/festive-config.json",
   "events": [
-    {
-      "id": "new_year_2026",
-      "name": "New Year's Day",
-      "tier": 3,
-      "officialStartDate": "2026-01-01",
-      "officialEndDate": "2026-01-01",
-      "startDate": "2026-01-01",
-      "endDate": "2026-01-02",
-      "themeColor": "#38bdf8",
-      "badgeText": "Happy New Year!",
-      "icon": "snow-sparkle",
-      "stickerUrl": "./assets/festive/newyear.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "thaipusam_2026",
-      "name": "Thaipusam",
-      "tier": 3,
-      "officialStartDate": "2026-02-01",
-      "officialEndDate": "2026-02-01",
-      "startDate": "2026-02-01",
-      "endDate": "2026-02-02",
-      "themeColor": "#f59e0b",
-      "badgeText": "Happy Thaipusam!",
-      "icon": "crescent-star",
-      "stickerUrl": "./assets/festive/thaipusam.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "cny_2026",
-      "name": "Chinese New Year",
-      "tier": 1,
-      "officialStartDate": "2026-02-17",
-      "officialEndDate": "2026-02-18",
-      "startDate": "2026-02-10",
-      "endDate": "2026-02-18",
-      "themeColor": "#ef4444",
-      "badgeText": "Gong Xi Fa Cai!",
-      "icon": "lantern",
-      "stickerUrl": "./assets/festive/cny.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "awal_ramadan_2026",
-      "name": "Awal Ramadan",
-      "tier": 3,
-      "officialStartDate": "2026-02-19",
-      "officialEndDate": "2026-02-19",
-      "startDate": "2026-02-19",
-      "endDate": "2026-02-20",
-      "themeColor": "#10b981",
-      "badgeText": "Salam Ramadan Al-Mubarak!",
-      "icon": "crescent-star",
-      "stickerUrl": "./assets/festive/ramadan.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "hari_raya_aidilfitri_2026",
-      "name": "Hari Raya Aidilfitri",
-      "tier": 1,
-      "officialStartDate": "2026-03-20",
-      "officialEndDate": "2026-03-23",
-      "startDate": "2026-03-13",
-      "endDate": "2026-03-26",
-      "themeColor": "#10b981",
-      "badgeText": "Selamat Hari Raya Aidilfitri!",
-      "icon": "crescent-star",
-      "stickerUrl": "./assets/festive/raya.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "pilots_day_2026",
-      "name": "World Pilots' Day",
-      "tier": 3,
-      "officialStartDate": "2026-04-26",
-      "officialEndDate": "2026-04-26",
-      "startDate": "2026-04-26",
-      "endDate": "2026-04-27",
-      "themeColor": "#f59e0b",
-      "badgeText": "Happy World Pilots' Day!",
-      "icon": "pilots-wings",
-      "stickerUrl": "./assets/festive/pilots.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "hari_raya_aidiladha_2026",
-      "name": "Hari Raya Aidiladha",
-      "tier": 1,
-      "officialStartDate": "2026-05-27",
-      "officialEndDate": "2026-05-28",
-      "startDate": "2026-05-20",
-      "endDate": "2026-05-28",
-      "themeColor": "#10b981",
-      "badgeText": "Selamat Hari Raya Aidiladha!",
-      "icon": "crescent-star",
-      "stickerUrl": "./assets/festive/aidiladha.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "kaamatan_2026",
-      "name": "Pesta Kaamatan",
-      "tier": 2,
-      "officialStartDate": "2026-05-30",
-      "officialEndDate": "2026-05-31",
-      "startDate": "2026-05-29",
-      "endDate": "2026-05-31",
-      "themeColor": "#10b981",
-      "badgeText": "Kotobian Tadau Tagazo Do Kaamatan!",
-      "icon": "flag-star",
-      "stickerUrl": "./assets/festive/kaamatan.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "wesak_2026",
-      "name": "Wesak Day",
-      "tier": 3,
-      "officialStartDate": "2026-05-31",
-      "officialEndDate": "2026-05-31",
-      "startDate": "2026-05-31",
-      "endDate": "2026-05-31",
-      "themeColor": "#f59e0b",
-      "badgeText": "Happy Wesak Day!",
-      "icon": "lantern",
-      "stickerUrl": "./assets/festive/wesak.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "gawai_2026",
-      "name": "Hari Gawai",
-      "tier": 2,
-      "officialStartDate": "2026-06-01",
-      "officialEndDate": "2026-06-02",
-      "startDate": "2026-06-01",
-      "endDate": "2026-06-03",
-      "themeColor": "#f59e0b",
-      "badgeText": "Selamat Hari Gawai!",
-      "icon": "flag-star",
-      "stickerUrl": "./assets/festive/gawai.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "merdeka_2026",
-      "name": "National Day (Merdeka)",
-      "tier": 2,
-      "officialStartDate": "2026-08-31",
-      "officialEndDate": "2026-08-31",
-      "startDate": "2026-08-28",
-      "endDate": "2026-09-01",
-      "themeColor": "#3b82f6",
-      "badgeText": "Selamat Hari Merdeka!",
-      "icon": "flag-star",
-      "stickerUrl": "./assets/festive/merdeka.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "hari_malaysia_2026",
-      "name": "Hari Malaysia",
-      "tier": 2,
-      "officialStartDate": "2026-09-16",
-      "officialEndDate": "2026-09-16",
-      "startDate": "2026-09-13",
-      "endDate": "2026-09-17",
-      "themeColor": "#f59e0b",
-      "badgeText": "Selamat Hari Malaysia!",
-      "icon": "flag-star",
-      "stickerUrl": "./assets/festive/malaysia.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "deepavali_2026",
-      "name": "Deepavali",
-      "tier": 1,
-      "officialStartDate": "2026-11-08",
-      "officialEndDate": "2026-11-08",
-      "startDate": "2026-11-01",
-      "endDate": "2026-11-11",
-      "themeColor": "#f59e0b",
-      "badgeText": "Happy Deepavali!",
-      "icon": "crescent-star",
-      "stickerUrl": "./assets/festive/deepavali.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
-    {
-      "id": "christmas_2026",
-      "name": "Christmas Day",
-      "tier": 1,
-      "officialStartDate": "2026-12-25",
-      "officialEndDate": "2026-12-25",
-      "startDate": "2026-12-18",
-      "endDate": "2026-12-28",
-      "themeColor": "#38bdf8",
-      "badgeText": "Merry Christmas!",
-      "icon": "snow-sparkle",
-      "stickerUrl": "./assets/festive/xmas.png",
-      "doodle": {
-        "mode": "replace-plane"
-      }
-    },
     {
       "id": "new_year_2027",
       "name": "New Year's Day",
@@ -240,7 +16,7 @@
       "icon": "snow-sparkle",
       "stickerUrl": "./assets/festive/newyear.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -256,7 +32,7 @@
       "icon": "crescent-star",
       "stickerUrl": "./assets/festive/thaipusam.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -272,7 +48,7 @@
       "icon": "lantern",
       "stickerUrl": "./assets/festive/cny.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -288,7 +64,7 @@
       "icon": "crescent-star",
       "stickerUrl": "./assets/festive/ramadan.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -304,7 +80,7 @@
       "icon": "crescent-star",
       "stickerUrl": "./assets/festive/raya.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -320,7 +96,7 @@
       "icon": "pilots-wings",
       "stickerUrl": "./assets/festive/pilots.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -336,7 +112,7 @@
       "icon": "crescent-star",
       "stickerUrl": "./assets/festive/aidiladha.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -352,7 +128,7 @@
       "icon": "lantern",
       "stickerUrl": "./assets/festive/wesak.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -368,7 +144,7 @@
       "icon": "flag-star",
       "stickerUrl": "./assets/festive/kaamatan.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -384,7 +160,7 @@
       "icon": "flag-star",
       "stickerUrl": "./assets/festive/gawai.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -400,7 +176,7 @@
       "icon": "flag-star",
       "stickerUrl": "./assets/festive/merdeka.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -416,7 +192,7 @@
       "icon": "flag-star",
       "stickerUrl": "./assets/festive/malaysia.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -432,7 +208,7 @@
       "icon": "crescent-star",
       "stickerUrl": "./assets/festive/deepavali.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     },
     {
@@ -448,7 +224,7 @@
       "icon": "snow-sparkle",
       "stickerUrl": "./assets/festive/xmas.png",
       "doodle": {
-        "mode": "replace-plane"
+        "mode": "backdrop-right"
       }
     }
   ]
