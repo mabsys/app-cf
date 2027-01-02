@@ -993,6 +993,8 @@ export async function renderDashboardResults(caamResults, mabResults = null) {
     }
   } else {
     if (bottleneckTextEl) bottleneckTextEl.innerText = "All Credentials Active";
+    if (bottleneckLedEl) bottleneckLedEl.className = "w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)] shrink-0 mt-0.5";
+  }
 
     try {
       if (typeof initHeroCardFlip === 'function') {
@@ -1019,8 +1021,7 @@ export async function renderDashboardResults(caamResults, mabResults = null) {
       console.warn("Anime.js animation trigger skipped/error:", animErr);
     }
 
-    if (bottleneckLedEl) bottleneckLedEl.className = "w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.8)] shrink-0 mt-0.5";
-  }
+    
 
   // CAAM TAB
   if (caamResults && caamResults.pilotDetails) {
